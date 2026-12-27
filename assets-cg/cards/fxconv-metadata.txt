@@ -1,0 +1,29 @@
+ch1_parent_funcs.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_ch1_parent_funcs
+
+ch1_rules.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_ch1_rules
+
+ch2_exp_log.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_ch2_exp_log
+
+ch3_identities1.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_ch3_identities1
+
+ch3_identities2.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_ch3_identities2
+
+ch4_parabola.png:
+  type: bopti-image
+  profile: p8_rgb565
+  name: img_ch4_parabola
