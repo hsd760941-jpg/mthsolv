@@ -1,3 +1,8 @@
+ch1_intervals_cheat.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_ch1_intervals_cheat
+
 ch1_parent_funcs.png:
   type: bopti-image
   profile: p8_rgb565

@@ -19,6 +19,7 @@ set(SOURCES
 )
 
 set(ASSETS_cg
+    assets-cg/cards/ch1_intervals_cheat.png
     assets-cg/cards/ch1_parent_funcs.png
     assets-cg/cards/ch1_rules.png
     assets-cg/cards/ch2_exp_log.png
