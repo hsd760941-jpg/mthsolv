@@ -1,3 +1,4 @@
+#include "calc_launcher.h"
 #include "cards.h"
 #include "config.h"
 #include "defs.h"
@@ -795,6 +796,8 @@ static void handle_solver_key(int k)
 
 int main(void)
 {
+    if (!calc_launcher_run()) return 0;
+
     for (;;) {
         render_current();
         key_event_t ev = getkey_opt(GETKEY_DEFAULT | GETKEY_REP_ARROWS, NULL);

@@ -16,6 +16,7 @@ set(SOURCES
     src/math_solver.c
     src/cards.c
     src/defs.c
+    src/calc_launcher.c
 )
 
 set(ASSETS_cg
