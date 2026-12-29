@@ -1,6 +1,6 @@
 #include "defs.h"
 
-/* Pure Arabic study definitions (Ch1..Ch4). Zero Python syntax.
+/* Pure Arabic study definitions (Ch1..Ch4) with matching EN equivalents.
    Worksheet 21 (logarithmic inequalities) is intentionally excluded from Ch2. */
 
 static const char * const g_ch1_lines[] = {
@@ -44,6 +44,47 @@ static const char * const g_ch1_lines[] = {
     "- a*f(x): توسع رأسي (a>1) أو تضييق (0<a<1)"
 };
 
+static const char * const g_ch1_lines_en[] = {
+    "# Intervals",
+    "- Closed [a, b]: includes endpoints (<=)",
+    "- Open (a, b): excludes endpoints (<)",
+    "- Half-open: [a, b) or (a, b]",
+    "- Unbounded: +/-inf always uses ( )",
+    "# Domain",
+    "- Polynomial: all real numbers R",
+    "- Rational: R except denom = 0",
+    "- Even root: radicand >= 0",
+    "- Even root in denom: radicand > 0",
+    "# Symmetry: Even & Odd",
+    "- Even: f(-x)=f(x), symmetric about y-axis",
+    "- Odd: f(-x)=-f(x), symmetric about origin",
+    "- Even powers ~ even; odd powers ~ odd",
+    "- y-int is f(0); zeros solve f(x) = 0",
+    "# Discontinuity Types",
+    "- Infinite: approaches +inf or -inf",
+    "- Jump: right limit != left limit",
+    "- Removable (point): hole that cancels",
+    "# Intermediate Value Theorem",
+    "- For f continuous on [a, b]:",
+    "- If f(a) and f(b) have opposite signs",
+    "- At least 1 zero lies between a and b",
+    "# Eight Parent Functions",
+    "- Constant: f(x) = c",
+    "- Identity: f(x) = x",
+    "- Quadratic: f(x) = x^2",
+    "- Cubic: f(x) = x^3",
+    "- Square root: f(x) = sqrt(x)",
+    "- Reciprocal: f(x) = 1/x",
+    "- Absolute value: f(x) = |x|",
+    "- Greatest integer: f(x) = [[x]]",
+    "# Transformations",
+    "- f(x)+k: vertical shift up (+k) / down",
+    "- f(x-h): horizontal shift right (+h)",
+    "- -f(x): reflection across x-axis",
+    "- f(-x): reflection across y-axis",
+    "- a*f(x): vertical stretch (a>1) / shrink"
+};
+
 static const char * const g_ch2_lines[] = {
     "# النمو والاضمحلال الأسي",
     "- الصورة العامة: y = a * b^x  (a > 0)",
@@ -74,6 +115,38 @@ static const char * const g_ch2_lines[] = {
     "- لوغاريتم العدد السالب غير معرف",
     "- لوغاريتم الصفر غير معرف",
     "- يجب أن يكون الأساس a > 0 و a ≠ 1"
+};
+
+static const char * const g_ch2_lines_en[] = {
+    "# Exponential Growth & Decay",
+    "- General form: y = a * b^x  (a > 0)",
+    "- Growth: when b > 1",
+    "- Decay: when 0 < b < 1",
+    "- y-int is (0, a), asymptote y = 0",
+    "# Compound Interest",
+    "- Formula: A = P * (1 + r/n)^(n*t)",
+    "- A = total amount, P = principal",
+    "- r = annual rate (divide % by 100)",
+    "- t = time in years",
+    "# Values of n (per year)",
+    "- Annually: n = 1",
+    "- Semi-annually: n = 2",
+    "- Quarterly: n = 4",
+    "- Monthly: n = 12",
+    "- Twice monthly: n = 24",
+    "- Weekly: n = 52",
+    "- Daily: n = 365",
+    "# Logarithms & Properties",
+    "- y = log_a(x)  <=>  a^y = x",
+    "- Product: log(xy) = log(x) + log(y)",
+    "- Quotient: log(x/y) = log(x) - log(y)",
+    "- Power: log(x^k) = k * log(x)",
+    "- Change base: log_a(n)=log(n)/log(a)",
+    "- Basic: log_a(1)=0 and log_a(a)=1",
+    "# Important Notes",
+    "- log of negative number is undefined",
+    "- log of zero is undefined",
+    "- Base must satisfy a > 0 and a != 1"
 };
 
 static const char * const g_ch3_lines[] = {
@@ -111,6 +184,41 @@ static const char * const g_ch3_lines[] = {
     "- tan(2t) = 2*tan(t) / (1 - tan^2(t))"
 };
 
+static const char * const g_ch3_lines_en[] = {
+    "# Quotient Identities",
+    "- tan(t) = sin(t) / cos(t)",
+    "- cot(t) = cos(t) / sin(t)",
+    "# Reciprocal Identities",
+    "- csc(t) = 1 / sin(t)",
+    "- sec(t) = 1 / cos(t)",
+    "- cot(t) = 1 / tan(t)",
+    "# Pythagorean Identities",
+    "- sin^2(t) + cos^2(t) = 1",
+    "- tan^2(t) + 1 = sec^2(t)",
+    "- cot^2(t) + 1 = csc^2(t)",
+    "# Cofunction Identities",
+    "- sin(90 - t) = cos(t)",
+    "- cos(90 - t) = sin(t)",
+    "- tan(90 - t) = cot(t)",
+    "# Even & Odd Identities",
+    "- Even: cos(-t) = cos(t)",
+    "- Even: sec(-t) = sec(t)",
+    "- Odd: sin(-t) = -sin(t)",
+    "- Odd: csc(-t) = -csc(t)",
+    "- Odd: tan(-t) = -tan(t)",
+    "- Odd: cot(-t) = -cot(t)",
+    "# Quadrant Signs (ASTC)",
+    "- Q1 (A): all positive (+)",
+    "- Q2 (S): sin & csc positive only",
+    "- Q3 (T): tan & cot positive only",
+    "- Q4 (C): cos & sec positive only",
+    "# Double-Angle Identities",
+    "- sin(2t) = 2 * sin(t) * cos(t)",
+    "- cos(2t) = cos^2(t) - sin^2(t)",
+    "- cos(2t) = 1 - 2*sin^2(t)",
+    "- tan(2t) = 2*tan(t) / (1 - tan^2(t))"
+};
+
 static const char * const g_ch4_lines[] = {
     "# القطع المكافئ الرأسي",
     "- المعادلة: (x - h)^2 = 4c(y - k)",
@@ -134,15 +242,47 @@ static const char * const g_ch4_lines[] = {
     "- اقسم العدد أمام القوس على 4 لإيجاد c"
 };
 
+static const char * const g_ch4_lines_en[] = {
+    "# Vertical Parabola",
+    "- Eq: (x - h)^2 = 4c(y - k)",
+    "- Opens: up if c > 0, down if c < 0",
+    "- Vertex: (h, k)",
+    "- Focus: (h, k + c)",
+    "- Directrix: y = k - c",
+    "- Axis of symmetry: x = h",
+    "- Latus rectum: |4c|",
+    "# Horizontal Parabola",
+    "- Eq: (y - k)^2 = 4c(x - h)",
+    "- Opens: right if c > 0, left if c < 0",
+    "- Vertex: (h, k)",
+    "- Focus: (h + c, k)",
+    "- Directrix: x = h - c",
+    "- Axis of symmetry: y = k",
+    "- Latus rectum: |4c|",
+    "# Quick Steps",
+    "- Squared term: x^2 vert., y^2 horiz.",
+    "- Flip signs in parens to get h and k",
+    "- Divide coeff. by 4 to get c"
+};
+
+_Static_assert(sizeof(g_ch1_lines) == sizeof(g_ch1_lines_en), "ch1 line count mismatch");
+_Static_assert(sizeof(g_ch2_lines) == sizeof(g_ch2_lines_en), "ch2 line count mismatch");
+_Static_assert(sizeof(g_ch3_lines) == sizeof(g_ch3_lines_en), "ch3 line count mismatch");
+_Static_assert(sizeof(g_ch4_lines) == sizeof(g_ch4_lines_en), "ch4 line count mismatch");
+
 static const DefsChapter g_defs_chapters[MTH_DEFS_CH_COUNT] = {
-    { "CH1", "ف1: تحليل الدوال",
-      g_ch1_lines, (int)(sizeof(g_ch1_lines) / sizeof(g_ch1_lines[0])) },
-    { "CH2", "ف2: الأسية واللوغاريتمية",
-      g_ch2_lines, (int)(sizeof(g_ch2_lines) / sizeof(g_ch2_lines[0])) },
-    { "CH3", "ف3: المتطابقات المثلثية",
-      g_ch3_lines, (int)(sizeof(g_ch3_lines) / sizeof(g_ch3_lines[0])) },
-    { "CH4", "ف4: القطع المكافئ",
-      g_ch4_lines, (int)(sizeof(g_ch4_lines) / sizeof(g_ch4_lines[0])) }
+    { "CH1", "ف1: تحليل الدوال", "Ch1: Function Analysis",
+      g_ch1_lines, g_ch1_lines_en,
+      (int)(sizeof(g_ch1_lines) / sizeof(g_ch1_lines[0])) },
+    { "CH2", "ف2: الأسية واللوغاريتمية", "Ch2: Exp & Logarithms",
+      g_ch2_lines, g_ch2_lines_en,
+      (int)(sizeof(g_ch2_lines) / sizeof(g_ch2_lines[0])) },
+    { "CH3", "ف3: المتطابقات المثلثية", "Ch3: Trig Identities",
+      g_ch3_lines, g_ch3_lines_en,
+      (int)(sizeof(g_ch3_lines) / sizeof(g_ch3_lines[0])) },
+    { "CH4", "ف4: القطع المكافئ", "Ch4: Parabolas",
+      g_ch4_lines, g_ch4_lines_en,
+      (int)(sizeof(g_ch4_lines) / sizeof(g_ch4_lines[0])) }
 };
 
 const DefsChapter *defs_get_chapter(int idx)

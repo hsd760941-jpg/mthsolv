@@ -6,7 +6,9 @@
 typedef struct {
     const char *tag;
     const char *title_ar;
+    const char *title_en;
     const char * const *lines;
+    const char * const *lines_en;
     int line_count;
 } DefsChapter;
 

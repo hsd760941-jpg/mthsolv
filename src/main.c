@@ -198,22 +198,73 @@ static void draw_scrollbar(int top_idx, int max_top, int vis, int y_top, int hei
     drect(sx, th_y, sx + 2, th_y + th_h - 1, COL_SEL_BORDER);
 }
 
+/* English tool titles keeping math_solver.h/.c and unit tests untouched */
+static const char * const g_tools_en[MTH_TOOL_COUNT] = {
+    "Avg Rate of Change",
+    "Polynomial Eval/Sym",
+    "Quadratic & Vertex",
+    "Intervals & Root Dom",
+    "Compound Interest",
+    "Log Any Base",
+    "Exponential Eq",
+    "Logarithmic Eq",
+    "6 Trig + Double Ang",
+    "Solve Trig Eq",
+    "Vert. Parabola",
+    "Horiz. Parabola",
+    "Parabola from V & F"
+};
+
+static const char * const g_ch_titles_en[MTH_CH_COUNT] = {
+    "Ch1: Functions & Intervals",
+    "Ch2: Exp & Logarithms",
+    "Ch3: Trig Identities",
+    "Ch4: Parabolas"
+};
+
+static const char *m_tool_title(int id)
+{
+    return app_is_arabic() ? mth_get_tool(id)->title_ar : g_tools_en[id];
+}
+
+static const char *m_card_ch_title(int ch)
+{
+    if (app_is_arabic()) return cards_chapter_title(ch);
+    if (ch < 1 || ch > MTH_CH_COUNT) return g_ch_titles_en[0];
+    return g_ch_titles_en[ch - 1];
+}
+
+static int is_utf8_non_ascii(const char *s)
+{
+    for (int i = 0; s[i]; i++) {
+        if ((unsigned char)s[i] >= 0x80) return 1;
+    }
+    return 0;
+}
+
 static void draw_home(void)
 {
+    int ar = app_is_arabic();
+    int dir = ar ? 2 : 1;
     static const char * const tags[3]   = { "[1]", "[2]", "[3]" };
-    static const char * const titles[3] = {
+    static const char * const titles_ar[3] = {
         "الحاسبة الكمية",
         "الصور والقوانين بالفصول",
         "التعاريف والنظري بالفصول"
     };
+    static const char * const titles_en[3] = {
+        "Math Solvers (13)",
+        "Formula Cards by Chapter",
+        "Definitions & Theory"
+    };
     static const char * const subs[3]   = {
         "13 tools: Poly, Quad, Intv, Exp/Log, Trig, Parab",
         "7 embedded cards (Ch1 - Ch4)  [F2 direct]",
-        "Arabic rules & definitions (Ch1 - Ch4)"
+        "Study rules & definitions (Ch1 - Ch4)"
     };
 
     r_clear();
-    r_draw_header("رياضيات 3 — شامل", "MTHSOLV");
+    r_draw_header(ar ? "رياضيات 3 — شامل" : "Math 3 Complete", "MTHSOLV");
 
     for (int i = 0; i < 3; i++) {
         int y0 = 36 + i * 52;
@@ -224,9 +275,10 @@ static void draw_home(void)
                    sel ? COL_SEL_BORDER : COL_CARD_BORDER);
 
         r_draw_ascii(22, y0 + 6, tags[i], sel ? COL_GOLD : COL_CYAN);
+        const char *ttl = ar ? titles_ar[i] : titles_en[i];
         r_draw_text_box(58, SCREEN_W - 22, y0 + 4,
-                        titles[i], strlen(titles[i]),
-                        COL_TEXT, y0, y1, 2);
+                        ttl, strlen(ttl),
+                        COL_TEXT, y0, y1, dir);
         r_draw_ascii(22, y0 + 25, subs[i], sel ? COL_RES_TEXT : COL_TEXT_DIM);
     }
 
@@ -236,6 +288,8 @@ static void draw_home(void)
 
 static void draw_solver_list(void)
 {
+    int ar = app_is_arabic();
+    int dir = ar ? 2 : 1;
     int vis = MENU_ROWS_VIS; /* 10 rows */
     int max_top = MTH_TOOL_COUNT - vis;
     if (max_top < 0) max_top = 0;
@@ -249,7 +303,7 @@ static void draw_solver_list(void)
     append_int_ascii(g_hdr_buf, sizeof(g_hdr_buf), g_solver_sel + 1);
     cat_small(g_hdr_buf, sizeof(g_hdr_buf), "/");
     append_int_ascii(g_hdr_buf, sizeof(g_hdr_buf), MTH_TOOL_COUNT);
-    r_draw_header("الحاسبة الكمية", g_hdr_buf);
+    r_draw_header(ar ? "الحاسبة الكمية" : "Math Solvers", g_hdr_buf);
 
     for (int r = 0; r < vis; r++) {
         int i = g_solver_top + r;
@@ -265,12 +319,12 @@ static void draw_solver_list(void)
         }
 
         copy_small(g_tmp_buf, sizeof(g_tmp_buf), "[");
-        cat_small(g_tmp_buf, sizeof(g_tmp_buf), t->chapter_ar);
+        cat_small(g_tmp_buf, sizeof(g_tmp_buf), ar ? t->chapter_ar : t->chapter_tag);
         cat_small(g_tmp_buf, sizeof(g_tmp_buf), "] ");
-        cat_small(g_tmp_buf, sizeof(g_tmp_buf), t->title_ar);
+        cat_small(g_tmp_buf, sizeof(g_tmp_buf), m_tool_title(i));
         r_draw_text_box(8, SCREEN_W - 14, y0 + 1,
                         g_tmp_buf, strlen(g_tmp_buf),
-                        sel ? COL_RES_TEXT : COL_TEXT, MENU_TOP, MENU_BOTTOM, 2);
+                        sel ? COL_RES_TEXT : COL_TEXT, MENU_TOP, MENU_BOTTOM, dir);
     }
 
     draw_scrollbar(g_solver_top, max_top, vis, MENU_TOP, MENU_H);
@@ -311,20 +365,24 @@ static void draw_input_field(int x0, int y0, int x1, int y1,
 
 static void draw_result_box(int top_y)
 {
+    int ar = app_is_arabic();
+    int dir = ar ? 2 : 1;
     int bot_y = RES_BOTTOM;
     if (!g_has_result) {
         r_draw_box(6, top_y, SCREEN_W - 7, bot_y, COL_CARD_BG, COL_BORDER);
-        const char *hint = "أدخل القيم ثم اضغط EXE أو F6 للحل";
+        const char *hint = ar ? "أدخل القيم ثم اضغط EXE أو F6 للحل" : "Enter values, press EXE or F6";
         r_draw_text_box(12, SCREEN_W - 12, top_y + (bot_y - top_y - 16) / 2,
-                        hint, strlen(hint), COL_TEXT_DIM, top_y, bot_y, 2);
+                        hint, strlen(hint), COL_TEXT_DIM, top_y, bot_y, dir);
         return;
     }
 
     if (!g_res.ok) {
         r_draw_box(6, top_y, SCREEN_W - 7, bot_y, COL_ERR_BG, COL_ERR_BORDER);
+        const char *emsg = (!ar && is_utf8_non_ascii(g_res.err_ar))
+            ? "Invalid input or domain error" : g_res.err_ar;
         r_draw_text_box(12, SCREEN_W - 12, top_y + (bot_y - top_y - 16) / 2,
-                        g_res.err_ar, strlen(g_res.err_ar),
-                        COL_ERR_TEXT, top_y, bot_y, 2);
+                        emsg, strlen(emsg),
+                        COL_ERR_TEXT, top_y, bot_y, dir);
         return;
     }
 
@@ -374,7 +432,7 @@ static void draw_solver_screen(void)
     append_int_ascii(g_hdr_buf, sizeof(g_hdr_buf), g_active_tool + 1);
     cat_small(g_hdr_buf, sizeof(g_hdr_buf), "/");
     append_int_ascii(g_hdr_buf, sizeof(g_hdr_buf), MTH_TOOL_COUNT);
-    r_draw_header(t->title_ar, g_hdr_buf);
+    r_draw_header(m_tool_title(g_active_tool), g_hdr_buf);
 
     /* Equation display bar */
     r_draw_box(6, EQ_TOP, SCREEN_W - 7, EQ_BOTTOM, COL_EQ_BG, COL_EQ_BORDER);
@@ -420,7 +478,9 @@ static void draw_solver_screen(void)
         }
         res_top = 99;
     } else if (g_active_tool == TOOL_LOG) {
-        /* 2 stacked rows with Arabic labels */
+        /* 2 stacked rows with variable labels */
+        int ar = app_is_arabic();
+        int dir = ar ? 2 : 1;
         for (int i = 0; i < 2; i++) {
             int y0 = 50 + i * 26;
             int y1 = y0 + 22;
@@ -428,9 +488,10 @@ static void draw_solver_screen(void)
             cat_small(g_tmp_buf, sizeof(g_tmp_buf), " =");
             draw_input_field(6, y0, 224, y1, g_tmp_buf, g_inputs[i],
                              t->vars[i].def_hint, (g_focus_var == i));
+            const char *lbl = ar ? t->vars[i].label_ar : ((i == 0) ? "Base a" : "Value x");
             r_draw_text_box(232, SCREEN_W - 8, y0 + 3,
-                            t->vars[i].label_ar, strlen(t->vars[i].label_ar),
-                            (g_focus_var == i) ? COL_TEXT : COL_TEXT_DIM, y0, y1, 2);
+                            lbl, strlen(lbl),
+                            (g_focus_var == i) ? COL_TEXT : COL_TEXT_DIM, y0, y1, dir);
         }
         res_top = 108;
     } else if (g_active_tool == TOOL_INTERVAL) {
@@ -459,8 +520,9 @@ static void draw_solver_screen(void)
         copy_small(g_tmp_buf, sizeof(g_tmp_buf), mth_trig_name(g_mode_sel));
         cat_small(g_tmp_buf, sizeof(g_tmp_buf), " =");
         draw_input_field(6, 46, 232, 66, g_tmp_buf, g_inputs[0], NULL, (g_focus_var == 0));
-        const char *lbl = "قيمة النسبة";
-        r_draw_text_box(238, SCREEN_W - 8, 47, lbl, strlen(lbl), COL_TEXT_DIM, 46, 66, 2);
+        const char *lbl = app_is_arabic() ? "قيمة النسبة" : "Ratio value";
+        r_draw_text_box(238, SCREEN_W - 8, 47, lbl, strlen(lbl), COL_TEXT_DIM, 46, 66,
+                        app_is_arabic() ? 2 : 1);
 
         /* 6 trig function pills (focus 1) */
         int fx = 6;
@@ -490,9 +552,10 @@ static void draw_solver_screen(void)
             r_draw_ascii(qx + (qw - qw_t) / 2, 91, g_tmp_buf, act ? COL_GOLD : COL_TEXT_DIM);
             qx += qw + 4;
         }
-        const char *qlbl = "الربع (L/R)";
+        const char *qlbl = app_is_arabic() ? "الربع (L/R)" : "Quad (L/R)";
         r_draw_text_box(242, SCREEN_W - 8, 91, qlbl, strlen(qlbl),
-                        (g_focus_var == 2) ? COL_GOLD : COL_TEXT_DIM, 89, 109, 2);
+                        (g_focus_var == 2) ? COL_GOLD : COL_TEXT_DIM, 89, 109,
+                        app_is_arabic() ? 2 : 1);
 
         res_top = 112;
     } else if (g_active_tool == TOOL_TRIG_EQ) {
@@ -510,9 +573,10 @@ static void draw_solver_screen(void)
             r_draw_ascii(fx + (fw - nw) / 2, 49, nm, act ? COL_GOLD : COL_TEXT_DIM);
             fx += fw + 6;
         }
-        const char *flbl = "الدالة f(t)";
+        const char *flbl = app_is_arabic() ? "الدالة f(t)" : "Func f(t)";
         r_draw_text_box(244, SCREEN_W - 8, 49, flbl, strlen(flbl),
-                        (g_focus_var == 0) ? COL_GOLD : COL_TEXT_DIM, 46, 68, 2);
+                        (g_focus_var == 0) ? COL_GOLD : COL_TEXT_DIM, 46, 68,
+                        app_is_arabic() ? 2 : 1);
 
         /* a | b | c row (focus 1, 2, 3) */
         int w = 124;
@@ -544,8 +608,10 @@ static void draw_solver_screen(void)
 
 static void draw_cards_chapters(void)
 {
+    int ar = app_is_arabic();
+    int dir = ar ? 2 : 1;
     r_clear();
-    r_draw_header("الصور والقوانين بالفصول", "7 CARDS");
+    r_draw_header(ar ? "الصور والقوانين بالفصول" : "Formula Cards", "7 CARDS");
 
     for (int i = 0; i < MTH_CH_COUNT; i++) {
         int ch = i + 1;
@@ -562,9 +628,9 @@ static void draw_cards_chapters(void)
         cat_small(g_tmp_buf, sizeof(g_tmp_buf), " cards]");
         r_draw_ascii(22, y0 + 8, g_tmp_buf, sel ? COL_GOLD : COL_CYAN);
 
-        const char *title = cards_chapter_title(ch);
+        const char *title = m_card_ch_title(ch);
         r_draw_text_box(106, SCREEN_W - 22, y0 + 8,
-                        title, strlen(title), COL_TEXT, y0, y1, 2);
+                        title, strlen(title), COL_TEXT, y0, y1, dir);
     }
 
     r_draw_fkeybar("", "", "", "", "Menu", "OPEN");
@@ -583,8 +649,10 @@ static void draw_card_view(void)
 
 static void draw_defs_chapters(void)
 {
+    int ar = app_is_arabic();
+    int dir = ar ? 2 : 1;
     r_clear();
-    r_draw_header("التعاريف والنظري بالفصول", "DEFS");
+    r_draw_header(ar ? "التعاريف والنظري بالفصول" : "Definitions & Theory", "DEFS");
 
     for (int i = 0; i < MTH_DEFS_CH_COUNT; i++) {
         const DefsChapter *ch = defs_get_chapter(i);
@@ -597,8 +665,9 @@ static void draw_defs_chapters(void)
                    sel ? COL_SEL_BORDER : COL_CARD_BORDER);
 
         r_draw_ascii(22, y0 + 8, ch->tag, sel ? COL_GOLD : COL_CYAN);
+        const char *ttl = ar ? ch->title_ar : ch->title_en;
         r_draw_text_box(70, SCREEN_W - 22, y0 + 8,
-                        ch->title_ar, strlen(ch->title_ar), COL_TEXT, y0, y1, 2);
+                        ttl, strlen(ttl), COL_TEXT, y0, y1, dir);
     }
 
     r_draw_fkeybar("", "", "", "", "Menu", "OPEN");
@@ -607,6 +676,8 @@ static void draw_defs_chapters(void)
 
 static void draw_defs_view(void)
 {
+    int ar = app_is_arabic();
+    int dir = ar ? 2 : 1;
     const DefsChapter *ch = defs_get_chapter(g_defs_ch_sel);
     int vis = MENU_ROWS_VIS;
     int max_scroll = ch->line_count - vis;
@@ -620,22 +691,23 @@ static void draw_defs_view(void)
     append_int_ascii(g_hdr_buf, sizeof(g_hdr_buf), g_defs_scroll + 1);
     cat_small(g_hdr_buf, sizeof(g_hdr_buf), "/");
     append_int_ascii(g_hdr_buf, sizeof(g_hdr_buf), ch->line_count);
-    r_draw_header(ch->title_ar, g_hdr_buf);
+    r_draw_header(ar ? ch->title_ar : ch->title_en, g_hdr_buf);
 
+    const char * const *lines = ar ? ch->lines : ch->lines_en;
     for (int r = 0; r < vis; r++) {
         int idx = g_defs_scroll + r;
         if (idx >= ch->line_count) break;
-        const char *line = ch->lines[idx];
+        const char *line = lines[idx];
         int y = MENU_TOP + r * MENU_ROW_H + 1;
         if (line[0] == '#') {
             drect(6, y, SCREEN_W - 7, y + 16, COL_EQ_BG);
             drect(6, y + 16, SCREEN_W - 7, y + 16, COL_EQ_BORDER);
             const char *txt = (line[1] == ' ') ? (line + 2) : (line + 1);
             r_draw_text_box(12, SCREEN_W - 12, y, txt, strlen(txt),
-                            COL_GOLD, MENU_TOP, MENU_BOTTOM, 2);
+                            COL_GOLD, MENU_TOP, MENU_BOTTOM, dir);
         } else {
             r_draw_text_box(10, SCREEN_W - 10, y, line, strlen(line),
-                            COL_TEXT, MENU_TOP, MENU_BOTTOM, 2);
+                            COL_TEXT, MENU_TOP, MENU_BOTTOM, dir);
         }
     }
 
@@ -796,105 +868,113 @@ static void handle_solver_key(int k)
 
 int main(void)
 {
-    if (!calc_launcher_run()) return 0;
-
     for (;;) {
-        render_current();
-        key_event_t ev = getkey_opt(GETKEY_DEFAULT | GETKEY_REP_ARROWS, NULL);
-        if (ev.type != KEYEV_DOWN && ev.type != KEYEV_HOLD) continue;
-        int k = ev.key;
+        if (!calc_launcher_run()) return 0;
+        app_clear_reset();
+        g_screen = SCREEN_HOME;
+        g_home_sel = 0;
+        clear_inputs();
 
-        if (g_screen == SCREEN_HOME) {
-            if (k == KEY_UP) {
-                g_home_sel = (g_home_sel + 2) % 3;
-            } else if (k == KEY_DOWN) {
-                g_home_sel = (g_home_sel + 1) % 3;
-            } else if (k == KEY_1 || k == KEY_F1) {
-                g_home_sel = 0; g_screen = SCREEN_SOLVER_LIST;
-            } else if (k == KEY_F2) {
-                /* Direct F2 opens card viewer at card 0 (ch1_intervals_cheat) */
-                g_home_sel = 1;
-                g_card_idx = 0;
-                g_card_from_home = 1;
-                g_screen = SCREEN_CARD_VIEW;
-            } else if (k == KEY_2) {
-                g_home_sel = 1; g_screen = SCREEN_CARDS_CH;
-            } else if (k == KEY_3 || k == KEY_F3) {
-                g_home_sel = 2; g_screen = SCREEN_DEFS_CH;
-            } else if (k == KEY_EXE || k == KEY_F6) {
-                if (g_home_sel == 0) g_screen = SCREEN_SOLVER_LIST;
-                else if (g_home_sel == 1) g_screen = SCREEN_CARDS_CH;
-                else g_screen = SCREEN_DEFS_CH;
-            } else if (k == KEY_EXIT) {
-                return 0;
-            }
-        } else if (g_screen == SCREEN_SOLVER_LIST) {
-            if (k == KEY_UP) {
-                g_solver_sel = (g_solver_sel + MTH_TOOL_COUNT - 1) % MTH_TOOL_COUNT;
-            } else if (k == KEY_DOWN) {
-                g_solver_sel = (g_solver_sel + 1) % MTH_TOOL_COUNT;
-            } else if (k == KEY_F1) {
-                g_solver_sel -= MENU_ROWS_VIS;
-                if (g_solver_sel < 0) g_solver_sel = 0;
-            } else if (k == KEY_F2) {
-                g_solver_sel += MENU_ROWS_VIS;
-                if (g_solver_sel >= MTH_TOOL_COUNT) g_solver_sel = MTH_TOOL_COUNT - 1;
-            } else if (k == KEY_EXE || k == KEY_F6) {
-                open_tool(g_solver_sel);
-            } else if (k == KEY_EXIT || k == KEY_F5) {
-                g_screen = SCREEN_HOME;
-            }
-        } else if (g_screen == SCREEN_SOLVER) {
-            handle_solver_key(k);
-        } else if (g_screen == SCREEN_CARDS_CH) {
-            if (k == KEY_UP) {
-                g_cards_ch_sel = (g_cards_ch_sel + MTH_CH_COUNT - 1) % MTH_CH_COUNT;
-            } else if (k == KEY_DOWN) {
-                g_cards_ch_sel = (g_cards_ch_sel + 1) % MTH_CH_COUNT;
-            } else if (k == KEY_EXE || k == KEY_F6) {
-                g_card_idx = cards_first_for_chapter(g_cards_ch_sel + 1);
-                g_card_from_home = 0;
-                g_screen = SCREEN_CARD_VIEW;
-            } else if (k == KEY_EXIT || k == KEY_F5) {
-                g_screen = SCREEN_HOME;
-            }
-        } else if (g_screen == SCREEN_CARD_VIEW) {
-            if (k == KEY_LEFT || k == KEY_F1) {
-                g_card_idx = (g_card_idx + MTH_CARD_COUNT - 1) % MTH_CARD_COUNT;
-            } else if (k == KEY_RIGHT || k == KEY_F2) {
-                g_card_idx = (g_card_idx + 1) % MTH_CARD_COUNT;
-            } else if (k == KEY_EXIT || k == KEY_F5) {
-                g_screen = g_card_from_home ? SCREEN_HOME : SCREEN_CARDS_CH;
-            }
-        } else if (g_screen == SCREEN_DEFS_CH) {
-            if (k == KEY_UP) {
-                g_defs_ch_sel = (g_defs_ch_sel + MTH_DEFS_CH_COUNT - 1) % MTH_DEFS_CH_COUNT;
-            } else if (k == KEY_DOWN) {
-                g_defs_ch_sel = (g_defs_ch_sel + 1) % MTH_DEFS_CH_COUNT;
-            } else if (k == KEY_EXE || k == KEY_F6) {
-                g_defs_scroll = 0;
-                g_screen = SCREEN_DEFS_VIEW;
-            } else if (k == KEY_EXIT || k == KEY_F5) {
-                g_screen = SCREEN_HOME;
-            }
-        } else if (g_screen == SCREEN_DEFS_VIEW) {
-            if (k == KEY_UP) {
-                if (g_defs_scroll > 0) g_defs_scroll--;
-            } else if (k == KEY_DOWN) {
-                g_defs_scroll++;
-            } else if (k == KEY_F1) {
-                g_defs_scroll -= (MENU_ROWS_VIS - 1);
-                if (g_defs_scroll < 0) g_defs_scroll = 0;
-            } else if (k == KEY_F2) {
-                g_defs_scroll += (MENU_ROWS_VIS - 1);
-            } else if (k == KEY_F3 || k == KEY_LEFT) {
-                g_defs_ch_sel = (g_defs_ch_sel + MTH_DEFS_CH_COUNT - 1) % MTH_DEFS_CH_COUNT;
-                g_defs_scroll = 0;
-            } else if (k == KEY_F4 || k == KEY_RIGHT) {
-                g_defs_ch_sel = (g_defs_ch_sel + 1) % MTH_DEFS_CH_COUNT;
-                g_defs_scroll = 0;
-            } else if (k == KEY_EXIT || k == KEY_F5) {
-                g_screen = SCREEN_DEFS_CH;
+        for (;;) {
+            render_current();
+            key_event_t ev;
+            int grc = app_getkey(&ev);
+            if (grc < 0) break;
+            if (grc == 0) continue;
+            int k = ev.key;
+
+            if (g_screen == SCREEN_HOME) {
+                if (k == KEY_UP) {
+                    g_home_sel = (g_home_sel + 2) % 3;
+                } else if (k == KEY_DOWN) {
+                    g_home_sel = (g_home_sel + 1) % 3;
+                } else if (k == KEY_1 || k == KEY_F1) {
+                    g_home_sel = 0; g_screen = SCREEN_SOLVER_LIST;
+                } else if (k == KEY_F2) {
+                    /* Direct F2 opens card viewer at card 0 (ch1_intervals_cheat) */
+                    g_home_sel = 1;
+                    g_card_idx = 0;
+                    g_card_from_home = 1;
+                    g_screen = SCREEN_CARD_VIEW;
+                } else if (k == KEY_2) {
+                    g_home_sel = 1; g_screen = SCREEN_CARDS_CH;
+                } else if (k == KEY_3 || k == KEY_F3) {
+                    g_home_sel = 2; g_screen = SCREEN_DEFS_CH;
+                } else if (k == KEY_EXE || k == KEY_F6) {
+                    if (g_home_sel == 0) g_screen = SCREEN_SOLVER_LIST;
+                    else if (g_home_sel == 1) g_screen = SCREEN_CARDS_CH;
+                    else g_screen = SCREEN_DEFS_CH;
+                } else if (k == KEY_EXIT) {
+                    break;
+                }
+            } else if (g_screen == SCREEN_SOLVER_LIST) {
+                if (k == KEY_UP) {
+                    g_solver_sel = (g_solver_sel + MTH_TOOL_COUNT - 1) % MTH_TOOL_COUNT;
+                } else if (k == KEY_DOWN) {
+                    g_solver_sel = (g_solver_sel + 1) % MTH_TOOL_COUNT;
+                } else if (k == KEY_F1) {
+                    g_solver_sel -= MENU_ROWS_VIS;
+                    if (g_solver_sel < 0) g_solver_sel = 0;
+                } else if (k == KEY_F2) {
+                    g_solver_sel += MENU_ROWS_VIS;
+                    if (g_solver_sel >= MTH_TOOL_COUNT) g_solver_sel = MTH_TOOL_COUNT - 1;
+                } else if (k == KEY_EXE || k == KEY_F6) {
+                    open_tool(g_solver_sel);
+                } else if (k == KEY_EXIT || k == KEY_F5) {
+                    g_screen = SCREEN_HOME;
+                }
+            } else if (g_screen == SCREEN_SOLVER) {
+                handle_solver_key(k);
+            } else if (g_screen == SCREEN_CARDS_CH) {
+                if (k == KEY_UP) {
+                    g_cards_ch_sel = (g_cards_ch_sel + MTH_CH_COUNT - 1) % MTH_CH_COUNT;
+                } else if (k == KEY_DOWN) {
+                    g_cards_ch_sel = (g_cards_ch_sel + 1) % MTH_CH_COUNT;
+                } else if (k == KEY_EXE || k == KEY_F6) {
+                    g_card_idx = cards_first_for_chapter(g_cards_ch_sel + 1);
+                    g_card_from_home = 0;
+                    g_screen = SCREEN_CARD_VIEW;
+                } else if (k == KEY_EXIT || k == KEY_F5) {
+                    g_screen = SCREEN_HOME;
+                }
+            } else if (g_screen == SCREEN_CARD_VIEW) {
+                if (k == KEY_LEFT || k == KEY_F1) {
+                    g_card_idx = (g_card_idx + MTH_CARD_COUNT - 1) % MTH_CARD_COUNT;
+                } else if (k == KEY_RIGHT || k == KEY_F2) {
+                    g_card_idx = (g_card_idx + 1) % MTH_CARD_COUNT;
+                } else if (k == KEY_EXIT || k == KEY_F5) {
+                    g_screen = g_card_from_home ? SCREEN_HOME : SCREEN_CARDS_CH;
+                }
+            } else if (g_screen == SCREEN_DEFS_CH) {
+                if (k == KEY_UP) {
+                    g_defs_ch_sel = (g_defs_ch_sel + MTH_DEFS_CH_COUNT - 1) % MTH_DEFS_CH_COUNT;
+                } else if (k == KEY_DOWN) {
+                    g_defs_ch_sel = (g_defs_ch_sel + 1) % MTH_DEFS_CH_COUNT;
+                } else if (k == KEY_EXE || k == KEY_F6) {
+                    g_defs_scroll = 0;
+                    g_screen = SCREEN_DEFS_VIEW;
+                } else if (k == KEY_EXIT || k == KEY_F5) {
+                    g_screen = SCREEN_HOME;
+                }
+            } else if (g_screen == SCREEN_DEFS_VIEW) {
+                if (k == KEY_UP) {
+                    if (g_defs_scroll > 0) g_defs_scroll--;
+                } else if (k == KEY_DOWN) {
+                    g_defs_scroll++;
+                } else if (k == KEY_F1) {
+                    g_defs_scroll -= (MENU_ROWS_VIS - 1);
+                    if (g_defs_scroll < 0) g_defs_scroll = 0;
+                } else if (k == KEY_F2) {
+                    g_defs_scroll += (MENU_ROWS_VIS - 1);
+                } else if (k == KEY_F3 || k == KEY_LEFT) {
+                    g_defs_ch_sel = (g_defs_ch_sel + MTH_DEFS_CH_COUNT - 1) % MTH_DEFS_CH_COUNT;
+                    g_defs_scroll = 0;
+                } else if (k == KEY_F4 || k == KEY_RIGHT) {
+                    g_defs_ch_sel = (g_defs_ch_sel + 1) % MTH_DEFS_CH_COUNT;
+                    g_defs_scroll = 0;
+                } else if (k == KEY_EXIT || k == KEY_F5) {
+                    g_screen = SCREEN_DEFS_CH;
+                }
             }
         }
     }
