@@ -3,7 +3,7 @@
 
 #include <gint/display.h>
 
-#define MTH_CARD_COUNT 7
+#define MTH_CARD_COUNT 9
 #define MTH_CH_COUNT   4
 
 typedef struct {

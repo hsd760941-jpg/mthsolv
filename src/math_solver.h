@@ -1,7 +1,7 @@
 #ifndef MTHSOLV_MATH_SOLVER_H
 #define MTHSOLV_MATH_SOLVER_H
 
-#define MTH_TOOL_COUNT   13
+#define MTH_TOOL_COUNT   17
 #define MTH_MAX_VARS      6
 #define MTH_MAX_RES_ROWS  6
 #define MTH_PI            3.14159265358979323846
@@ -19,7 +19,11 @@ enum {
     TOOL_TRIG_EQ   = 9,  /* [ف3] حل المعادلة المثلثية */
     TOOL_PARAB_V   = 10, /* [ف4] القطع المكافئ الرأسي (إدخال مباشر) */
     TOOL_PARAB_H   = 11, /* [ف4] القطع المكافئ الأفقي (إدخال مباشر) */
-    TOOL_PARAB_REV = 12  /* [ف4] إيجاد معادلة القطع (الرأس والبؤرة) */
+    TOOL_PARAB_REV = 12, /* [ف4] إيجاد معادلة القطع (الرأس والبؤرة) */
+    TOOL_DISC      = 13, /* [ف1] عدم الاتصال (متصلة/قفزي) */
+    TOOL_EVENODD   = 14, /* [ف1] زوجية وفردية والمقطع y */
+    TOOL_INV_ZERO  = 15, /* [ف1] المعكوس والأصفار والمجال */
+    TOOL_COMP      = 16  /* [ف1] تعويض وضرب وتركيب الدوال */
 };
 
 enum {
@@ -106,10 +110,45 @@ typedef struct {
     int is_horiz;       /* 0: vertical, 1: horizontal */
 } ParabolaRes;
 
+typedef struct {
+    double L1;
+    double L2;
+    int is_cont;        /* 1: continuous, 0: jump discontinuity */
+} DiscRes;
+
+typedef struct {
+    int sym_type;       /* 1 = even, 2 = odd, 3 = even & odd (zero), 0 = neither */
+    double y_int;
+} EvenOddRes;
+
+typedef struct {
+    double zero;
+    char inv_eq[48];
+    char zero_str[32];
+    char rat_dom[40];
+    char root_dom[40];
+    char den_root_dom[40];
+} InvZeroRes;
+
+typedef struct {
+    double fx0;
+    double gx0;
+    double fgx0;
+    double gfx0;
+    double fg_coef[4];  /* c0, c1, c2, c3 for (f*g)(x) */
+    double gf_coef[3];  /* d0, d1, d2 for g(f(x)) */
+    char fg_str[52];
+    char gf_str[52];
+} CompRes;
+
 const MathToolDef *mth_get_tool(int tool_id);
 const char *mth_trig_name(int func_id);
 const char *mth_teq_name(int func_id);
 const char *mth_interval_mode_desc(int mode);
+
+/* Exact simplified fraction/radical formatter for S<->D toggle. */
+void mth_format_exact_trig(double v, char *out, int out_sz);
+void mth_trig6_format_out(const Trig6Res *tr, int exact_mode, MathSolveOut *out);
 
 /* Numeric core API (1 = ok, 0 = error). */
 int mth_solve_secant(double x1, double y1, double x2, double y2,
@@ -121,12 +160,20 @@ int mth_solve_quad(double a, double b, double c,
                    QuadRes *res, char *err_out, int err_sz);
 int mth_solve_interval(int mode, double a, double b,
                        char *out_str, int out_sz, char *err_out, int err_sz);
+int mth_solve_interval_all(int mode, double a, double b,
+                           char *int_out, int int_sz,
+                           char *ineq_out, int ineq_sz,
+                           char *set_out, int set_sz,
+                           char *err_out, int err_sz);
 int mth_solve_compound(double P, double r, double n, double t,
                        double *A_out, double *I_out, char *err_out, int err_sz);
 int mth_solve_log_base(double a, double x,
                        double *y_out, char *err_out, int err_sz);
 int mth_solve_exp_gen(double a, double p, double q, double b, double r, double s,
                       double *x_out, char *err_out, int err_sz);
+int mth_solve_exp_gen_ex(double a, double p, double q, double b, double r, double s,
+                         double *x_out, int *denom_sign_out,
+                         char *err_out, int err_sz);
 int mth_solve_log_eq(double b, double a, double c, double k,
                      double *x_out, char *err_out, int err_sz);
 int mth_solve_trig6(int func_id, int quad, double val,
@@ -140,10 +187,22 @@ int mth_solve_parabola_direct_h(double A, double M, double B,
 int mth_solve_parabola_rev(double h, double k, double fx, double fy,
                            ParabolaRes *res, char *eq_out, int eq_sz,
                            char *err_out, int err_sz);
+int mth_solve_disc(double x0, double a1, double b1, double a2, double b2,
+                   DiscRes *res, char *err_out, int err_sz);
+int mth_solve_evenodd(double a5, double a4, double a3, double a2, double a1, double a0,
+                      EvenOddRes *res, char *err_out, int err_sz);
+int mth_solve_inv_zero(double a, double b,
+                       InvZeroRes *res, char *err_out, int err_sz);
+int mth_solve_comp(double a, double b, double c, double m, double n, double x0,
+                   CompRes *res, char *err_out, int err_sz);
 
 /* Unified string-input UI entry point. Writes directly into caller's static *out.
+   two_col: 0 = single line, 1 = equal 2-col trig grid, 2 = left ASCII + right label.
    mode_sel: interval mode (1..10) | trig6 func (0..5) | trig_eq func (0..2)
    quad_sel: quadrant (1..4) for TOOL_TRIG6 */
+void mth_solve_ui_lang(int tool_id, const char inputs[MTH_MAX_VARS][18],
+                       int mode_sel, int quad_sel, int exact_mode, int is_ar,
+                       MathSolveOut *out);
 void mth_solve_ui(int tool_id, const char inputs[MTH_MAX_VARS][18],
                   int mode_sel, int quad_sel, MathSolveOut *out);
 

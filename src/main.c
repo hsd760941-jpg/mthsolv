@@ -29,6 +29,7 @@ static int g_active_tool = 0;
 static int g_focus_var = 0;
 static int g_mode_sel = 0; /* Interval: 1..10 | Trig6: 0..5 | TrigEq: 0..2 */
 static int g_quad = 1;
+static int g_trig_exact = 0;
 static char g_inputs[MTH_MAX_VARS][MAX_INPUT_LEN];
 static int g_input_len[MTH_MAX_VARS];
 static int g_has_result = 0;
@@ -104,6 +105,7 @@ static void open_tool(int tool_id)
 {
     g_active_tool = tool_id;
     g_quad = 1;
+    g_trig_exact = 0;
     if (tool_id == TOOL_INTERVAL) g_mode_sel = 1;
     else g_mode_sel = 0;
     clear_inputs();
@@ -116,26 +118,47 @@ static void input_push_char(int idx, char ch)
     int len = g_input_len[idx];
     if (len >= MAX_INPUT_LEN - 1) return;
 
+    /* Find start of active numeric segment (0 or right after '/') */
+    int seg_start = 0;
+    for (int i = 0; i < len; i++) {
+        if (g_inputs[idx][i] == '/') seg_start = i + 1;
+    }
+
     if (ch == '.') {
-        for (int i = 0; i < len; i++) {
+        for (int i = seg_start; i < len; i++) {
             if (g_inputs[idx][i] == '.' || g_inputs[idx][i] == 'E') return;
         }
-        if (len == 0 || (len == 1 && g_inputs[idx][0] == '-')) {
+        if (len == seg_start || (len == seg_start + 1 && g_inputs[idx][seg_start] == '-')) {
             if (len + 2 >= MAX_INPUT_LEN) return;
             g_inputs[idx][len++] = '0';
         }
-    } else if (ch == 'E') {
+        g_inputs[idx][len++] = '.';
+    } else if (ch == '/') {
+        if (seg_start > 0) return; /* Only one '/' per field */
+        int has_digit = 0;
         for (int i = 0; i < len; i++) {
+            if (g_inputs[idx][i] >= '0' && g_inputs[idx][i] <= '9') {
+                has_digit = 1;
+                break;
+            }
+        }
+        if (!has_digit) return;
+        char last = g_inputs[idx][len - 1];
+        if (last == '-' || last == '.' || last == 'E') return;
+        g_inputs[idx][len++] = '/';
+    } else if (ch == 'E') {
+        for (int i = seg_start; i < len; i++) {
             if (g_inputs[idx][i] == 'E') return;
         }
-        if (len == 0 || (len == 1 && g_inputs[idx][0] == '-')) {
+        if (len == seg_start || (len == seg_start + 1 && g_inputs[idx][seg_start] == '-')) {
             if (len + 2 >= MAX_INPUT_LEN) return;
             g_inputs[idx][len++] = '1';
         }
+        g_inputs[idx][len++] = 'E';
     } else if (ch == '-') {
         if (len == 0) {
             g_inputs[idx][len++] = '-';
-        } else if (g_inputs[idx][len - 1] == 'E') {
+        } else if (g_inputs[idx][len - 1] == 'E' || g_inputs[idx][len - 1] == '/') {
             g_inputs[idx][len++] = '-';
         } else if (g_inputs[idx][0] == '-') {
             for (int i = 0; i < len; i++) g_inputs[idx][i] = g_inputs[idx][i + 1];
@@ -212,7 +235,11 @@ static const char * const g_tools_en[MTH_TOOL_COUNT] = {
     "Solve Trig Eq",
     "Vert. Parabola",
     "Horiz. Parabola",
-    "Parabola from V & F"
+    "Parabola from V & F",
+    "Discontinuity",
+    "Even/Odd & y-Int",
+    "Inverse & Zero",
+    "Eval, Mult & Comp"
 };
 
 static const char * const g_ch_titles_en[MTH_CH_COUNT] = {
@@ -253,13 +280,13 @@ static void draw_home(void)
         "التعاريف والنظري بالفصول"
     };
     static const char * const titles_en[3] = {
-        "Math Solvers (13)",
+        "Math Solvers (17)",
         "Formula Cards by Chapter",
         "Definitions & Theory"
     };
     static const char * const subs[3]   = {
-        "13 tools: Poly, Quad, Intv, Exp/Log, Trig, Parab",
-        "7 embedded cards (Ch1 - Ch4)  [F2 direct]",
+        "17 tools: Poly, Quad, Disc, Comp, Trig, Parab",
+        "9 embedded cards (Ch1 - Ch4)  [F2 direct]",
         "Study rules & definitions (Ch1 - Ch4)"
     };
 
@@ -399,11 +426,24 @@ static void draw_result_box(int top_y)
 
     for (int i = 0; i < rows; i++) {
         int ry = y_start + i * row_h + (row_h - 16) / 2;
-        if (g_res.two_col) {
+        if (g_res.two_col == 1) {
             int mid = SCREEN_W / 2;
             r_draw_ascii(12, ry, g_res.lines_left[i], COL_RES_TEXT);
             if (g_res.lines_right[i][0]) {
-                r_draw_ascii(mid + 6, ry, g_res.lines_right[i], COL_RES_TEXT);
+                uint16_t rc = (g_active_tool == TOOL_TRIG6 && i == 4) ? COL_GOLD : COL_RES_TEXT;
+                r_draw_ascii(mid + 6, ry, g_res.lines_right[i], rc);
+            }
+        } else if (g_res.two_col == 2) {
+            r_draw_ascii(12, ry, g_res.lines_left[i], COL_RES_TEXT);
+            const char *lbl = g_res.lines_right[i];
+            if (lbl[0]) {
+                if (is_utf8_non_ascii(lbl)) {
+                    r_draw_text_box(276, SCREEN_W - 12, ry,
+                                    lbl, strlen(lbl), COL_GOLD, top_y + 1, bot_y - 1, 2);
+                } else {
+                    int lw = r_measure_ascii(lbl);
+                    r_draw_ascii(SCREEN_W - 12 - lw, ry, lbl, COL_GOLD);
+                }
             }
         } else {
             int has_ar = 0;
@@ -444,10 +484,12 @@ static void draw_solver_screen(void)
     int res_top = 122;
     const char *f4_label = "";
 
-    if (g_active_tool == TOOL_POLY || g_active_tool == TOOL_EXP_GEN) {
-        /* 3x2 compact grid for 6 inputs */
+    if (g_active_tool == TOOL_POLY || g_active_tool == TOOL_EXP_GEN ||
+        g_active_tool == TOOL_DISC || g_active_tool == TOOL_EVENODD ||
+        g_active_tool == TOOL_COMP) {
+        /* 3x2 compact grid for 5 or 6 inputs */
         int mid = SCREEN_W / 2;
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < t->var_count; i++) {
             int row = i / 2;
             int col = i % 2;
             int x0 = (col == 0) ? 6 : (mid + 2);
@@ -460,6 +502,12 @@ static void draw_solver_screen(void)
                              t->vars[i].def_hint, (g_focus_var == i));
         }
         res_top = 115;
+    } else if (g_active_tool == TOOL_INV_ZERO) {
+        /* 1x2 horizontal row for linear inverse/zero (a, b) */
+        int mid = SCREEN_W / 2;
+        draw_input_field(6, 48, mid - 2, 69, "a=", g_inputs[0], t->vars[0].def_hint, (g_focus_var == 0));
+        draw_input_field(mid + 2, 48, SCREEN_W - 7, 69, "b=", g_inputs[1], t->vars[1].def_hint, (g_focus_var == 1));
+        res_top = 74;
     } else if (g_active_tool == TOOL_SECANT || g_active_tool == TOOL_COMPOUND ||
                g_active_tool == TOOL_LOG_EQ || g_active_tool == TOOL_PARAB_REV) {
         /* 2x2 compact grid for 4 inputs */
@@ -538,24 +586,21 @@ static void draw_solver_screen(void)
             fx += fw + 3;
         }
 
-        /* 4 quadrant pills (focus 2) */
+        /* 4 quadrant pills with degree ranges (focus 2) */
+        static const char * const q_labels[4] = {
+            "Q1 0-90", "Q2 90-180", "Q3 180-270", "Q4 270-360"
+        };
         int qx = 6;
         for (int q = 1; q <= 4; q++) {
-            int qw = 54;
+            int qw = 93;
             int act = (g_quad == q);
             r_draw_box(qx, 90, qx + qw, 108,
                        act ? COL_SEL_GREEN : COL_CARD_BG,
                        act ? COL_SEL_BORDER : ((g_focus_var == 2) ? COL_INPUT_FOCUS : COL_BORDER));
-            copy_small(g_tmp_buf, sizeof(g_tmp_buf), "Q");
-            append_int_ascii(g_tmp_buf, sizeof(g_tmp_buf), q);
-            int qw_t = r_measure_ascii(g_tmp_buf);
-            r_draw_ascii(qx + (qw - qw_t) / 2, 91, g_tmp_buf, act ? COL_GOLD : COL_TEXT_DIM);
+            int qw_t = r_measure_ascii(q_labels[q - 1]);
+            r_draw_ascii(qx + (qw - qw_t) / 2, 91, q_labels[q - 1], act ? COL_GOLD : COL_TEXT_DIM);
             qx += qw + 4;
         }
-        const char *qlbl = app_is_arabic() ? "الربع (L/R)" : "Quad (L/R)";
-        r_draw_text_box(242, SCREEN_W - 8, 91, qlbl, strlen(qlbl),
-                        (g_focus_var == 2) ? COL_GOLD : COL_TEXT_DIM, 89, 109,
-                        app_is_arabic() ? 2 : 1);
 
         res_top = 112;
     } else if (g_active_tool == TOOL_TRIG_EQ) {
@@ -611,7 +656,10 @@ static void draw_cards_chapters(void)
     int ar = app_is_arabic();
     int dir = ar ? 2 : 1;
     r_clear();
-    r_draw_header(ar ? "الصور والقوانين بالفصول" : "Formula Cards", "7 CARDS");
+    copy_small(g_hdr_buf, sizeof(g_hdr_buf), "");
+    append_int_ascii(g_hdr_buf, sizeof(g_hdr_buf), MTH_CARD_COUNT);
+    cat_small(g_hdr_buf, sizeof(g_hdr_buf), " CARDS");
+    r_draw_header(ar ? "الصور والقوانين بالفصول" : "Formula Cards", g_hdr_buf);
 
     for (int i = 0; i < MTH_CH_COUNT; i++) {
         int ch = i + 1;
@@ -761,8 +809,15 @@ static void handle_solver_key(int k)
         return;
     }
     if (k == KEY_F6 || k == KEY_EXE) {
-        mth_solve_ui(g_active_tool, g_inputs, g_mode_sel, g_quad, &g_res);
+        mth_solve_ui_lang(g_active_tool, g_inputs, g_mode_sel, g_quad,
+                          g_trig_exact, app_is_arabic(), &g_res);
         g_has_result = 1;
+        return;
+    }
+    if (k == KEY_FD && g_active_tool == TOOL_TRIG6 && g_has_result && g_res.ok) {
+        g_trig_exact = !g_trig_exact;
+        mth_solve_ui_lang(g_active_tool, g_inputs, g_mode_sel, g_quad,
+                          g_trig_exact, app_is_arabic(), &g_res);
         return;
     }
 
@@ -846,6 +901,10 @@ static void handle_solver_key(int k)
         input_push_char(in_idx, '.');
         return;
     }
+    if (k == KEY_DIV || k == KEY_FRAC) {
+        input_push_char(in_idx, '/');
+        return;
+    }
     if (k == KEY_F2 || k == KEY_NEG || k == KEY_SUB) {
         input_push_char(in_idx, '-');
         return;
@@ -880,7 +939,13 @@ int main(void)
             key_event_t ev;
             int grc = app_getkey(&ev);
             if (grc < 0) break;
-            if (grc == 0) continue;
+            if (grc == 0) {
+                if (g_screen == SCREEN_SOLVER && g_has_result) {
+                    mth_solve_ui_lang(g_active_tool, g_inputs, g_mode_sel, g_quad,
+                                      g_trig_exact, app_is_arabic(), &g_res);
+                }
+                continue;
+            }
             int k = ev.key;
 
             if (g_screen == SCREEN_HOME) {

@@ -60,11 +60,30 @@ int main(void)
 {
     double v = 0.0, A = 0.0, I = 0.0;
 
-    /* 0. Verify all 13 chapter tags are clean ASCII (zero ?? header bug) */
+    /* 0. Verify all 17 chapter tags are clean ASCII (zero ?? header bug) */
+    check_true("tool count 17", MTH_TOOL_COUNT == 17);
     for (int i = 0; i < MTH_TOOL_COUNT; i++) {
         const MathToolDef *t = mth_get_tool(i);
         check_true("ascii chapter tag", t->chapter_tag && t->chapter_tag[0] == 'C');
     }
+
+    /* 0b. Fraction & decimal parsing in parse_double */
+    check_true("frac 3/5", parse_double("3/5", &v));
+    check_near("frac 3/5 val", v, 0.6, 1e-12);
+    check_true("frac -4/5", parse_double("-4/5", &v));
+    check_near("frac -4/5 val", v, -0.8, 1e-12);
+    check_true("frac 1.5/2", parse_double("1.5/2", &v));
+    check_near("frac 1.5/2 val", v, 0.75, 1e-12);
+    check_true("frac -1/-4", parse_double("-1/-4", &v));
+    check_near("frac -1/-4 val", v, 0.25, 1e-12);
+    check_true("frac div0", !parse_double("3/0", &v));
+    check_true("frac double slash", !parse_double("1/2/3", &v));
+    check_true("dec .5", parse_double(".5", &v));
+    check_near("dec .5 val", v, 0.5, 1e-12);
+    check_true("dec 0.5", parse_double("0.5", &v));
+    check_near("dec 0.5 val", v, 0.5, 1e-12);
+    check_true("dec -0.25", parse_double("-0.25", &v));
+    check_near("dec -0.25 val", v, -0.25, 1e-12);
 
     /* 1. Secant (2 points): (0,0) & (1,4) -> m = 4 */
     check_true("secant ok", mth_solve_secant(0, 0, 1, 4, &v, g_err, sizeof(g_err)));
@@ -126,6 +145,30 @@ int main(void)
     check_str("int10 neg str", g_buf, "(-inf, 3]");
     check_true("int10 a=0 guard", !mth_solve_interval(10, 0, 5, g_buf, sizeof(g_buf), g_err, sizeof(g_err)));
 
+    /* 4b. Interval all 3 forms (Interval, Inequality, Set-builder) */
+    {
+        char f_int[56], f_ineq[56], f_set[56];
+        check_true("int7 all", mth_solve_interval_all(7, -1, 6, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
+        check_str("int7 all int",  f_int,  "[-1, 6)");
+        check_str("int7 all ineq", f_ineq, "-1 <= x < 6");
+        check_str("int7 all set",  f_set,  "{x | -1 <= x < 6, x in R}");
+
+        check_true("int9 all", mth_solve_interval_all(9, -2, 5, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
+        check_str("int9 all int",  f_int,  "(-inf, -2) U (5, inf)");
+        check_str("int9 all ineq", f_ineq, "x < -2 or x > 5");
+        check_str("int9 all set",  f_set,  "{x | x < -2 or x > 5, x in R}");
+
+        check_true("int10+ all", mth_solve_interval_all(10, 1, 2, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
+        check_str("int10+ all int",  f_int,  "[-2, inf)");
+        check_str("int10+ all ineq", f_ineq, "x >= -2");
+        check_str("int10+ all set",  f_set,  "{x | x >= -2, x in R}");
+
+        check_true("int10- all", mth_solve_interval_all(10, -2, 6, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
+        check_str("int10- all int",  f_int,  "(-inf, 3]");
+        check_str("int10- all ineq", f_ineq, "x <= 3");
+        check_str("int10- all set",  f_set,  "{x | x <= 3, x in R}");
+    }
+
     /* 5. Compound interest: auto-percent (12 and 0.12 identical) + profit I = A - P */
     check_true("ci pct ok", mth_solve_compound(100000, 12, 24, 5, &A, &I, g_err, sizeof(g_err)));
     format_double(A, g_buf, sizeof(g_buf)); check_str("ci pct A", g_buf, "181939.67");
@@ -149,11 +192,23 @@ int main(void)
     check_true("exp 2^(3x+1)=4^(x-2)", mth_solve_exp_gen(2, 3, 1, 4, 1, -2, &v, g_err, sizeof(g_err)));
     format_double(v, g_buf, sizeof(g_buf)); check_str("exp gen fmt", g_buf, "-5");
 
-    /* UI defaults test: only a=5 and b=55 typed */
+    /* UI defaults test: only a=5 and b=55 typed + inequality sign hint (EN/AR) */
     clear_in(); set_in(0, "5"); set_in(3, "55");
-    mth_solve_ui(TOOL_EXP_GEN, g_inputs, 0, 1, &g_out);
-    check_true("exp ui def ok", g_out.ok);
+    mth_solve_ui_lang(TOOL_EXP_GEN, g_inputs, 0, 1, 0, 0, &g_out);
+    check_true("exp ui def ok", g_out.ok && g_out.line_count == 2);
     check_str("exp ui def str", g_out.lines_left[0], "x = 2.4899");
+    check_str("exp ui keep en", g_out.lines_left[1], "Ineq: Keep sign");
+    mth_solve_ui_lang(TOOL_EXP_GEN, g_inputs, 0, 1, 0, 1, &g_out);
+    check_str("exp ui keep ar", g_out.lines_left[1], "المتباينة: نفس الإشارة");
+
+    /* Negative denom case: 2^(x+0) = 8^(x-1) => denom = ln(2) - ln(8) < 0 */
+    clear_in(); set_in(0, "2"); set_in(1, "1"); set_in(2, "0"); set_in(3, "8"); set_in(4, "1"); set_in(5, "-1");
+    mth_solve_ui_lang(TOOL_EXP_GEN, g_inputs, 0, 1, 0, 0, &g_out);
+    check_true("exp ui flip ok", g_out.ok);
+    check_str("exp ui flip x", g_out.lines_left[0], "x = 1.5");
+    check_str("exp ui flip en", g_out.lines_left[1], "Ineq: Flip sign!");
+    mth_solve_ui_lang(TOOL_EXP_GEN, g_inputs, 0, 1, 0, 1, &g_out);
+    check_str("exp ui flip ar", g_out.lines_left[1], "المتباينة: اعكس الإشارة!");
 
     /* 8. Logarithmic equation: log_b(a*x + c) = k */
     check_true("logeq ok", mth_solve_log_eq(2, 3, -1, 3, &v, g_err, sizeof(g_err)));
@@ -180,6 +235,26 @@ int main(void)
     check_true("trig cot Q3", mth_solve_trig6(TRIG_COT, 3, 1.0, &g_trig, g_err, sizeof(g_err)));
     check_near("trig cot->sin", g_trig.vals[0], -sqrt(0.5), 1e-9);
     check_near("trig cot->cos", g_trig.vals[1], -sqrt(0.5), 1e-9);
+
+    /* 9b. Exact simplified fraction/radical formatter & S<->D toggle UI */
+    mth_format_exact_trig(0.5, g_buf, sizeof(g_buf));              check_str("ex 1/2", g_buf, "1/2");
+    mth_format_exact_trig(0.8, g_buf, sizeof(g_buf));              check_str("ex 4/5", g_buf, "4/5");
+    mth_format_exact_trig(-0.28, g_buf, sizeof(g_buf));            check_str("ex -7/25", g_buf, "-7/25");
+    mth_format_exact_trig(sqrt(3.0)/2.0, g_buf, sizeof(g_buf));    check_str("ex sqrt3/2", g_buf, "sqrt(3)/2");
+    mth_format_exact_trig(sqrt(3.0)/3.0, g_buf, sizeof(g_buf));    check_str("ex sqrt3/3", g_buf, "sqrt(3)/3");
+    mth_format_exact_trig(2.0*sqrt(3.0)/3.0, g_buf, sizeof(g_buf));check_str("ex 2sqrt3/3", g_buf, "2*sqrt(3)/3");
+    mth_format_exact_trig(sqrt(2.0)/2.0, g_buf, sizeof(g_buf));    check_str("ex sqrt2/2", g_buf, "sqrt(2)/2");
+    mth_format_exact_trig(-24.0/7.0, g_buf, sizeof(g_buf));        check_str("ex -24/7", g_buf, "-24/7");
+    mth_format_exact_trig(2.0*sqrt(2.0)/3.0, g_buf, sizeof(g_buf));check_str("ex 2sqrt2/3", g_buf, "2*sqrt(2)/3");
+
+    clear_in(); set_in(0, "4/5");
+    mth_solve_ui_lang(TOOL_TRIG6, g_inputs, TRIG_SIN, 1, 1, 0, &g_out);
+    check_true("trig ui exact ok", g_out.ok);
+    check_str("trig ui exact sin",   g_out.lines_left[0],  "sin=4/5");
+    check_str("trig ui exact cos2t", g_out.lines_right[3], "cos2t=-7/25");
+    check_str("trig ui exact tag",   g_out.lines_right[4], "S<->D: Exact");
+    mth_solve_ui_lang(TOOL_TRIG6, g_inputs, TRIG_SIN, 1, 0, 0, &g_out);
+    check_str("trig ui dec tag",     g_out.lines_right[4], "S<->D: Dec");
 
     /* 10. Trigonometric equation solver: a * f(t) + b = c in [0, 360) */
     check_true("teq sin ok", mth_solve_trig_eq(TEQ_SIN, 2, -1, 0, &g_teq, g_err, sizeof(g_err)));
@@ -231,6 +306,71 @@ int main(void)
 
     check_true("parRev same pt", !mth_solve_parabola_rev(2, 2, 2, 2, &g_par, g_eq, sizeof(g_eq), g_err, sizeof(g_err)));
     check_true("parRev diag", !mth_solve_parabola_rev(0, 0, 1, 2, &g_par, g_eq, sizeof(g_eq), g_err, sizeof(g_err)));
+
+    /* 14. Discontinuity check */
+    {
+        DiscRes dr;
+        check_true("disc cont", mth_solve_disc(2, 3, -1, 1, 3, &dr, g_err, sizeof(g_err)));
+        check_near("disc cont L1", dr.L1, 5.0, 1e-9);
+        check_near("disc cont L2", dr.L2, 5.0, 1e-9);
+        check_true("disc cont flag", dr.is_cont == 1);
+
+        check_true("disc jump", mth_solve_disc(1, 2, 1, -1, 5, &dr, g_err, sizeof(g_err)));
+        check_near("disc jump L1", dr.L1, 3.0, 1e-9);
+        check_near("disc jump L2", dr.L2, 4.0, 1e-9);
+        check_true("disc jump flag", dr.is_cont == 0);
+    }
+
+    /* 15. Even/Odd & y-intercept */
+    {
+        EvenOddRes eo;
+        check_true("eo even", mth_solve_evenodd(0, 2, 0, -3, 0, 5, &eo, g_err, sizeof(g_err)));
+        check_true("eo even flag", eo.sym_type == 1);
+        check_near("eo even yint", eo.y_int, 5.0, 1e-9);
+
+        check_true("eo odd", mth_solve_evenodd(1, 0, -2, 0, 4, 0, &eo, g_err, sizeof(g_err)));
+        check_true("eo odd flag", eo.sym_type == 2);
+        check_near("eo odd yint", eo.y_int, 0.0, 1e-9);
+
+        check_true("eo neither", mth_solve_evenodd(0, 0, 1, 2, 0, -7, &eo, g_err, sizeof(g_err)));
+        check_true("eo neither flag", eo.sym_type == 0);
+        check_near("eo neither yint", eo.y_int, -7.0, 1e-9);
+
+        check_true("eo zero", mth_solve_evenodd(0, 0, 0, 0, 0, 0, &eo, g_err, sizeof(g_err)));
+        check_true("eo zero flag", eo.sym_type == 3);
+    }
+
+    /* 16. Inverse & Zero (a>0 and a<0) */
+    {
+        InvZeroRes iz;
+        check_true("iz pos ok", mth_solve_inv_zero(2, -3, &iz, g_err, sizeof(g_err)));
+        check_str("iz pos eq", iz.inv_eq, "f^-1(x) = (x + 3) / 2");
+        check_str("iz pos zero", iz.zero_str, "x = 3/2 (1.5)");
+        check_str("iz pos rat", iz.rat_dom, "R - {3/2}");
+        check_str("iz pos root", iz.root_dom, "[3/2, inf)");
+        check_str("iz pos droot", iz.den_root_dom, "(3/2, inf)");
+
+        check_true("iz neg ok", mth_solve_inv_zero(-2, 6, &iz, g_err, sizeof(g_err)));
+        check_str("iz neg eq", iz.inv_eq, "f^-1(x) = (x - 6) / (-2)");
+        check_str("iz neg zero", iz.zero_str, "x = 3");
+        check_str("iz neg rat", iz.rat_dom, "R - {3}");
+        check_str("iz neg root", iz.root_dom, "(-inf, 3]");
+        check_str("iz neg droot", iz.den_root_dom, "(-inf, 3)");
+
+        check_true("iz a=0 guard", !mth_solve_inv_zero(0, 5, &iz, g_err, sizeof(g_err)));
+    }
+
+    /* 17. Eval, Mult & Comp: f(x)=x^2+2x+1, g(x)=3x-2, x0=2 */
+    {
+        CompRes cr;
+        check_true("comp ok", mth_solve_comp(1, 2, 1, 3, -2, 2, &cr, g_err, sizeof(g_err)));
+        check_near("comp fx0",  cr.fx0,  9.0,  1e-9);
+        check_near("comp gx0",  cr.gx0,  4.0,  1e-9);
+        check_near("comp fgx0", cr.fgx0, 25.0, 1e-9);
+        check_near("comp gfx0", cr.gfx0, 25.0, 1e-9);
+        check_str("comp fg", cr.fg_str, "3x^3 + 4x^2 - x - 2");
+        check_str("comp gf", cr.gf_str, "3x^2 + 6x + 1");
+    }
 
     printf("test_solvers summary: %d passed, %d failed\n", g_pass, g_fail);
     return (g_fail == 0) ? 0 : 1;

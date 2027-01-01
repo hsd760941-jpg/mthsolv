@@ -13,6 +13,16 @@ ch1_rules.png:
   profile: p8_rgb565
   name: img_ch1_rules
 
+ch1_graphs_shapes.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_ch1_graphs_shapes
+
+ch1_disc_extremes.png:
+  type: bopti-image
+  profile: rgb565
+  name: img_ch1_disc_extremes
+
 ch2_exp_log.png:
   type: bopti-image
   profile: p8_rgb565

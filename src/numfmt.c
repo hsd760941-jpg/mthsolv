@@ -17,12 +17,14 @@ static double pow10_pos(int exp10)
     return p;
 }
 
-int parse_double(const char *s, double *out)
+static int parse_single_double(const char *s, size_t len, double *out)
 {
     if (!s || !out) return 0;
 
-    while (*s == ' ') s++;
-    if (*s == '\0') return 0;
+    const char *end = s + len;
+    while (s < end && *s == ' ') s++;
+    while (end > s && *(end - 1) == ' ') end--;
+    if (s >= end) return 0;
 
     int neg = 0;
     if (*s == '-') {
@@ -36,15 +38,15 @@ int parse_double(const char *s, double *out)
     int digits = 0;
     int frac_digits = 0;
 
-    while (*s >= '0' && *s <= '9') {
+    while (s < end && *s >= '0' && *s <= '9') {
         val = val * 10.0 + (double)(*s - '0');
         digits++;
         s++;
     }
 
-    if (*s == '.') {
+    if (s < end && *s == '.') {
         s++;
-        while (*s >= '0' && *s <= '9') {
+        while (s < end && *s >= '0' && *s <= '9') {
             val = val * 10.0 + (double)(*s - '0');
             digits++;
             frac_digits++;
@@ -55,18 +57,18 @@ int parse_double(const char *s, double *out)
     if (digits == 0) return 0;
 
     int exp_signed = 0;
-    if (*s == 'E' || *s == 'e') {
+    if (s < end && (*s == 'E' || *s == 'e')) {
         s++;
         int exp_neg = 0;
-        if (*s == '-') {
+        if (s < end && *s == '-') {
             exp_neg = 1;
             s++;
-        } else if (*s == '+') {
+        } else if (s < end && *s == '+') {
             s++;
         }
         int exp_digits = 0;
         int exp_val = 0;
-        while (*s >= '0' && *s <= '9') {
+        while (s < end && *s >= '0' && *s <= '9') {
             if (exp_val < 400) {
                 exp_val = exp_val * 10 + (*s - '0');
             }
@@ -77,8 +79,7 @@ int parse_double(const char *s, double *out)
         exp_signed = exp_neg ? -exp_val : exp_val;
     }
 
-    while (*s == ' ') s++;
-    if (*s != '\0') return 0;
+    if (s != end) return 0;
 
     if (val != 0.0) {
         int total_exp = exp_signed - frac_digits;
@@ -103,6 +104,29 @@ int parse_double(const char *s, double *out)
     if (!isfinite(val)) return 0;
 
     *out = val;
+    return 1;
+}
+
+int parse_double(const char *s, double *out)
+{
+    if (!s || !out) return 0;
+
+    const char *slash = strchr(s, '/');
+    if (!slash) {
+        return parse_single_double(s, strlen(s), out);
+    }
+    /* Reject multiple slashes */
+    if (strchr(slash + 1, '/') != NULL) return 0;
+
+    double num = 0.0, den = 0.0;
+    if (!parse_single_double(s, (size_t)(slash - s), &num)) return 0;
+    if (!parse_single_double(slash + 1, strlen(slash + 1), &den)) return 0;
+    if (fabs(den) < 1e-300) return 0;
+
+    double q = num / den;
+    if (!isfinite(q)) return 0;
+
+    *out = q;
     return 1;
 }
 

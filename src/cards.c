@@ -3,6 +3,8 @@
 extern const bopti_image_t img_ch1_intervals_cheat;
 extern const bopti_image_t img_ch1_parent_funcs;
 extern const bopti_image_t img_ch1_rules;
+extern const bopti_image_t img_ch1_graphs_shapes;
+extern const bopti_image_t img_ch1_disc_extremes;
 extern const bopti_image_t img_ch2_exp_log;
 extern const bopti_image_t img_ch3_identities1;
 extern const bopti_image_t img_ch3_identities2;
@@ -16,9 +18,11 @@ static const char * const g_ch_titles[MTH_CH_COUNT] = {
 };
 
 static const MathCard g_cards[MTH_CARD_COUNT] = {
-    { 1, "CH1 1/3", "ف1: جدول الفترات والمجال الشامل", &img_ch1_intervals_cheat },
-    { 1, "CH1 2/3", "الدوال الأم والتحويلات",          &img_ch1_parent_funcs },
-    { 1, "CH1 3/3", "المجال والاتصال ومعدل التغير",   &img_ch1_rules },
+    { 1, "CH1 1/5", "ف1: جدول الفترات والمجال الشامل", &img_ch1_intervals_cheat },
+    { 1, "CH1 2/5", "الدوال الأم والتحويلات",          &img_ch1_parent_funcs },
+    { 1, "CH1 3/5", "المجال والاتصال ومعدل التغير",   &img_ch1_rules },
+    { 1, "CH1 4/5", "أشكال الرسوم البيانية",          &img_ch1_graphs_shapes },
+    { 1, "CH1 5/5", "عدم الاتصال والقيم القصوى",      &img_ch1_disc_extremes },
     { 2, "CH2 1/1", "الدوال الأسية واللوغاريتمية",    &img_ch2_exp_log },
     { 3, "CH3 1/2", "المتطابقات الأساسية والأرباع",    &img_ch3_identities1 },
     { 3, "CH3 2/2", "المتطابقات وضعف الزاوية",        &img_ch3_identities2 },

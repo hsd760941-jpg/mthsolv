@@ -4,10 +4,10 @@
 #include <stddef.h>
 
 /*
- * Parse a decimal or scientific-notation number string into a 64-bit double.
- * Accepts optional leading +/-, integer/decimal digits, and optional E/e exponent
- * (e.g. "4E-6", "3E8", "1.6E-19", "-12", ".5").
- * Returns 1 on success, 0 if empty, malformed, or overflowing.
+ * Parse a decimal, scientific-notation, or fraction (a/b) string into a 64-bit double.
+ * Accepts optional leading +/-, integer/decimal digits, optional E/e exponent,
+ * and optional single '/' fraction (e.g. "4E-6", "3E8", "-12", ".5", "3/5", "-4/5").
+ * Returns 1 on success, 0 if empty, malformed, div-by-zero, or overflowing.
  */
 int parse_double(const char *s, double *out);
 
