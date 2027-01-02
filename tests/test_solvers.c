@@ -955,6 +955,11 @@ int main(void)
             int mc = mth_get_mode_count(tid);
             if (mc >= 2) {
                 multi_cnt++;
+                const char *pt_ar = mth_get_mode_picker_title(tid, 1);
+                const char *pt_en = mth_get_mode_picker_title(tid, 0);
+                check_true("picker title ar non-empty", pt_ar && pt_ar[0] != '\0');
+                check_true("picker title en non-empty", pt_en && pt_en[0] != '\0');
+                check_arabic_safe("picker title ar bidi", pt_ar);
                 for (int mi = 0; mi < mc; mi++) {
                     const MathModeItem *it = mth_get_mode_item(tid, mi);
                     check_true("mode item non-null", it != NULL);

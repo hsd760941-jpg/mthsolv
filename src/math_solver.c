@@ -493,102 +493,122 @@ const MathToolDef *mth_get_tool(int tool_id)
 
 /* Pure-.rodata F4 Mode Picker tables (pure-LTR formula left, pure-Arabic desc_ar right) */
 static const MathModeItem g_modes_secant[5] = {
-    { 0, "(x1,y1) & (x2,y2)", "معدل التغير بين نقطتين", "Two points"  },
-    { 1, "ax^3+bx^2+cx+d",    "كثيرة حدود تكعيبية",     "Cubic poly"  },
-    { 2, "a*x^p + b*x^q + c", "قوى وأسس حرة",           "Free powers" },
-    { 3, "a*sqrt(bx+c) + d",  "دالة جذرية",             "Square root" },
-    { 4, "a / (bx + c)",      "دالة كسرية",             "Rational"    }
+    { 0, "(x1,y1) & (x2,y2)", "أعطاك نقطتين",       "Two points"  },
+    { 1, "ax^3+bx^2+cx+d",    "دالة تربيع أو تكعيب", "Cubic poly"  },
+    { 2, "a*x^p + b*x^q + c", "دالة بأس أعلى",       "Free powers" },
+    { 3, "a*sqrt(bx+c) + d",  "دالة فيها جذر",       "Square root" },
+    { 4, "a / (bx + c)",      "دالة فيها كسر",       "Rational"    }
 };
 
 static const MathModeItem g_modes_poly[2] = {
-    { 0, "ax^3+bx^2+cx+d",     "كثيرة حدود تكعيبية", "Cubic poly"  },
-    { 1, "c1x^p1+c2x^p2+...",  "قوى وأسس حرة",       "Free powers" }
+    { 0, "ax^3+bx^2+cx+d",     "دالة تربيع أو تكعيب", "Cubic poly"  },
+    { 1, "c1x^p1+c2x^p2+...",  "دالة بأس أعلى",       "Free powers" }
 };
 
 static const MathModeItem g_modes_interval[14] = {
-    {  1, "x >= a",            "مغلقة إلى ما لا نهاية",     "Closed right"     },
-    {  2, "x > a",             "مفتوحة إلى ما لا نهاية",    "Open right"       },
-    {  3, "x <= a",            "من سالب ما لا نهاية مغلقة", "Closed left"      },
-    {  4, "x < a",             "من سالب ما لا نهاية مفتوحة","Open left"        },
-    {  5, "a <= x <= b",       "فترة مغلقة محدودة",         "Closed [a,b]"     },
-    {  6, "a < x < b",         "فترة مفتوحة محدودة",        "Open (a,b)"       },
-    {  7, "a <= x < b",        "نصف مغلقة يسارا",           "Half-open [a,b)"  },
-    {  8, "a < x <= b",        "نصف مغلقة يمينا",           "Half-open (a,b]"  },
-    {  9, "x < a OR x > b",    "اتحاد فترتين",              "Union (OR)"       },
-    { 10, "sqrt(ax + b)",      "مجال الجذر التربيعي",       "Root domain"      },
-    { 11, "1 / sqrt(ax + b)",  "مجال جذر بالمقام",          "Denom root"       },
-    { 12, "1 / (ax + b)",      "مجال دالة كسرية خطية",      "Linear rat"       },
-    { 13, "1 / (ax^2+bx+c)",   "مجال كسر مقامه تربيعي",     "Quad denom"       },
-    { 14, "Polynomial",        "مجال كثيرة الحدود",         "All real R"       }
+    {  1, "x >= a",            "أكبر أو يساوي",             "Closed right"     },
+    {  2, "x > a",             "أكبر فقط",                  "Open right"       },
+    {  3, "x <= a",            "أصغر أو يساوي",             "Closed left"      },
+    {  4, "x < a",             "أصغر فقط",                  "Open left"        },
+    {  5, "a <= x <= b",       "محصورة مغلقة",              "Closed [a,b]"     },
+    {  6, "a < x < b",         "محصورة مفتوحة",             "Open (a,b)"       },
+    {  7, "a <= x < b",        "مغلقة يسارا ومفتوحة يمينا", "Half-open [a,b)"  },
+    {  8, "a < x <= b",        "مفتوحة يسارا ومغلقة يمينا", "Half-open (a,b]"  },
+    {  9, "x < a OR x > b",    "اتحاد فترتين منفصلتين",     "Union (OR)"       },
+    { 10, "sqrt(ax + b)",      "جذر بالبسط",                "Root domain"      },
+    { 11, "1 / sqrt(ax + b)",  "جذر بالمقام",               "Denom root"       },
+    { 12, "1 / (ax + b)",      "كسر خطي",                   "Linear rat"       },
+    { 13, "1 / (ax^2+bx+c)",   "كسر تربيعي",                "Quad denom"       },
+    { 14, "Polynomial",        "كثيرة حدود مجالها حقيقي",   "All real R"       }
 };
 
 static const MathModeItem g_modes_logeq[4] = {
-    { 0, "log_b(ax+c) = k",      "معادلة لوغاريتمية",  "Solve log eq" },
-    { 1, "log_b(x)",             "حساب قيمة لوغاريتم", "Eval log"     },
-    { 2, "log(x) / log(b)",      "تغيير الأساس",       "Change base"  },
-    { 3, "log(ax+c)=log(dx+e)",  "تساوي لوغاريتمين",   "Two-log eq"   }
+    { 0, "log_b(ax+c) = k",      "حل معادلة لوغاريتم",  "Solve log eq" },
+    { 1, "log_b(x)",             "حساب قيمة لوغاريتم",  "Eval log"     },
+    { 2, "log(x) / log(b)",      "تغيير الأساس للعشري", "Change base"  },
+    { 3, "log(ax+c)=log(dx+e)",  "مساواة لوغاريتمين",   "Two-log eq"   }
 };
 
 static const MathModeItem g_modes_trig6[7] = {
-    { 0, "sin(\xCE\xB8) = v",            "الجيب المعطى",               "Given sin"   },
-    { 1, "cos(\xCE\xB8) = v",            "جيب التمام المعطى",          "Given cos"   },
-    { 2, "tan(\xCE\xB8) = v",            "الظل المعطى",                "Given tan"   },
-    { 3, "csc(\xCE\xB8) = v",            "قاطع التمام المعطى",         "Given csc"   },
-    { 4, "sec(\xCE\xB8) = v",            "القاطع المعطى",              "Given sec"   },
-    { 5, "cot(\xCE\xB8) = v",            "ظل التمام المعطى",           "Given cot"   },
-    { 6, "\xCE\xB8\xC2\xB0 (15\xC2\xB0 exact)", "زاوية بالدرجات وقيمة دقيقة", "Exact angle" }
+    { 0, "sin(\xCE\xB8) = v",            "نسبة وربع وضعف ونصف", "Given sin"   },
+    { 1, "cos(\xCE\xB8) = v",            "نسبة وربع وضعف ونصف", "Given cos"   },
+    { 2, "tan(\xCE\xB8) = v",            "نسبة وربع وضعف ونصف", "Given tan"   },
+    { 3, "csc(\xCE\xB8) = v",            "نسبة وربع وضعف ونصف", "Given csc"   },
+    { 4, "sec(\xCE\xB8) = v",            "نسبة وربع وضعف ونصف", "Given sec"   },
+    { 5, "cot(\xCE\xB8) = v",            "نسبة وربع وضعف ونصف", "Given cot"   },
+    { 6, "\xCE\xB8\xC2\xB0 (15\xC2\xB0 exact)", "زاوية خاصة جاهزة", "Exact angle" }
 };
 
 static const MathModeItem g_modes_trigeq[6] = {
-    { 0, "a*sin(\xCE\xB8)+b = c",   "معادلة جيب خطية",        "Linear sin" },
-    { 1, "a*cos(\xCE\xB8)+b = c",   "معادلة جيب تمام خطية",   "Linear cos" },
-    { 2, "a*tan(\xCE\xB8)+b = c",   "معادلة ظل خطية",         "Linear tan" },
-    { 3, "a*sin^2+b*sin+c=0",       "معادلة جيب تربيعية",     "Quad sin"   },
-    { 4, "a*cos^2+b*cos+c=0",       "معادلة جيب تمام تربيعية","Quad cos"   },
-    { 5, "a*tan^2+b*tan+c=0",       "معادلة ظل تربيعية",      "Quad tan"   }
+    { 0, "a*sin(\xCE\xB8)+b = c",   "معادلة بدون تربيع", "Linear sin" },
+    { 1, "a*cos(\xCE\xB8)+b = c",   "معادلة بدون تربيع", "Linear cos" },
+    { 2, "a*tan(\xCE\xB8)+b = c",   "معادلة بدون تربيع", "Linear tan" },
+    { 3, "a*sin^2+b*sin+c=0",       "معادلة فيها تربيع", "Quad sin"   },
+    { 4, "a*cos^2+b*cos+c=0",       "معادلة فيها تربيع", "Quad cos"   },
+    { 5, "a*tan^2+b*tan+c=0",       "معادلة فيها تربيع", "Quad tan"   }
 };
 
 static const MathModeItem g_modes_parab_v[3] = {
-    { 0, "(x-h)^2 = 4c(y-k)", "الصورة القياسية",             "Standard form" },
-    { 1, "(x+A)^2 = M(y+B)",  "إدخال مباشر بدون عكس إشارة",  "Direct input"  },
-    { 2, "y = ax^2 + bx + c", "الصورة العامة وإكمال المربع", "General form"  }
+    { 0, "(x-h)^2 = 4c(y-k)", "بأقواس قياسية",      "Standard form" },
+    { 1, "(x+A)^2 = M(y+B)",  "صورة مباشرة",        "Direct input"  },
+    { 2, "y = ax^2 + bx + c", "مفكوكة بدون أقواس",  "General form"  }
 };
 
 static const MathModeItem g_modes_parab_h[3] = {
-    { 0, "(y-k)^2 = 4c(x-h)", "الصورة القياسية",             "Standard form" },
-    { 1, "(y+A)^2 = M(x+B)",  "إدخال مباشر بدون عكس إشارة",  "Direct input"  },
-    { 2, "x = ay^2 + by + c", "الصورة العامة وإكمال المربع", "General form"  }
+    { 0, "(y-k)^2 = 4c(x-h)", "بأقواس قياسية",      "Standard form" },
+    { 1, "(y+A)^2 = M(x+B)",  "صورة مباشرة",        "Direct input"  },
+    { 2, "x = ay^2 + by + c", "مفكوكة بدون أقواس",  "General form"  }
 };
 
 static const MathModeItem g_modes_parab_rev[3] = {
-    { 0, "V(h,k) & F(fx,fy)", "بمعلومية الرأس والبؤرة", "Vertex & Focus" },
-    { 1, "V(h,k) & Dir y=d",  "الرأس والدليل الأفقي",   "V & Dir y=d"    },
-    { 2, "V(h,k) & Dir x=d",  "الرأس والدليل الرأسي",   "V & Dir x=d"    }
+    { 0, "V(h,k) & F(fx,fy)", "أعطاك الرأس والبؤرة", "Vertex & Focus" },
+    { 1, "V(h,k) & Dir y=d",  "الرأس والدليل صادي",  "V & Dir y=d"    },
+    { 2, "V(h,k) & Dir x=d",  "الرأس والدليل سيني",  "V & Dir x=d"    }
 };
 
 static const MathModeItem g_modes_disc[3] = {
-    { 0, "P1(x) | P2(x) @x0",       "متعددة التعريف وقفزي",  "Piecewise"    },
-    { 1, "(px^2+qx+r)/(ax+b)",      "كسرية مقام خطي",        "Linear denom" },
-    { 2, "(px^2+qx+r)/(ax^2+bx+c)", "كسرية مقام تربيعي",     "Quad denom"   }
+    { 0, "P1(x) | P2(x) @x0",       "دالة بفرعين",          "Piecewise"    },
+    { 1, "(px^2+qx+r)/(ax+b)",      "كسر بسط ومقام خطي",    "Linear denom" },
+    { 2, "(px^2+qx+r)/(ax^2+bx+c)", "كسر بسط ومقام تربيعي", "Quad denom"   }
 };
 
 static const MathModeItem g_modes_evenodd[2] = {
-    { 0, "a5x^5+...+a1x+a0",  "كثيرة حدود حتى الخامسة", "Poly deg 5"  },
-    { 1, "c1x^p1+c2x^p2+...", "قوى وأسس حرة",           "Free powers" }
+    { 0, "a5x^5+...+a1x+a0",  "دالة تربيع أو تكعيب", "Poly deg 5"  },
+    { 1, "c1x^p1+c2x^p2+...", "دالة بأس أعلى",       "Free powers" }
 };
 
 static const MathModeItem g_modes_inv[4] = {
-    { 0, "f(x) = ax + b",     "دالة خطية ومجالاتها", "Linear"      },
-    { 1, "(ax+b) / (cx+d)",   "دالة كسرية",          "Rational"    },
-    { 2, "sqrt(ax + b) + c",  "دالة جذرية",          "Square root" },
-    { 3, "a*x^n + c",         "دالة قوى حرة",        "Power fn"    }
+    { 0, "f(x) = ax + b",     "عكسية خطية",      "Linear"      },
+    { 1, "(ax+b) / (cx+d)",   "عكسية كسرية",     "Rational"    },
+    { 2, "sqrt(ax + b) + c",  "عكسية جذرية",     "Square root" },
+    { 3, "a*x^n + c",         "عكسية بأس وقوة",  "Power fn"    }
 };
 
 static const MathModeItem g_modes_comp[3] = {
-    { 0, "f:Quad, g:Lin", "الأولى تربيعية والثانية خطية", "Quad & Lin" },
-    { 1, "f:Lin, g:Quad", "الأولى خطية والثانية تربيعية", "Lin & Quad" },
-    { 2, "f:Pow, g:Lin",  "الأولى قوى والثانية خطية",     "Pow & Lin"  }
+    { 0, "f:Quad, g:Lin", "الأولى تربيع والثانية خطية", "Quad & Lin" },
+    { 1, "f:Lin, g:Quad", "الأولى خطية والثانية تربيع", "Lin & Quad" },
+    { 2, "f:Pow, g:Lin",  "الأولى بأس أعلى",            "Pow & Lin"  }
 };
+
+const char *mth_get_mode_picker_title(int tool_id, int is_ar)
+{
+    switch (tool_id) {
+    case TOOL_SECANT:    return is_ar ? "متوسط معدل التغير"    : "Avg Rate of Change";
+    case TOOL_POLY:      return is_ar ? "كثيرة الحدود والتماثل" : "Polynomial Eval & Sym";
+    case TOOL_INTERVAL:  return is_ar ? "الفترات والمجال"       : "Intervals & Domain";
+    case TOOL_LOG_EQ:    return is_ar ? "المعادلة اللوغاريتمية" : "Logarithmic Equations";
+    case TOOL_TRIG6:     return is_ar ? "النسب والزوايا"        : "Trig Ratios & Angles";
+    case TOOL_TRIG_EQ:   return is_ar ? "المعادلة المثلثية"     : "Trig Equations";
+    case TOOL_PARAB_V:   return is_ar ? "القطع المكافئ الرأسي"  : "Vertical Parabola";
+    case TOOL_PARAB_H:   return is_ar ? "القطع المكافئ الأفقي"  : "Horizontal Parabola";
+    case TOOL_PARAB_REV: return is_ar ? "كتابة معادلة القطع"   : "Parabola Equation";
+    case TOOL_DISC:      return is_ar ? "دراسة الاتصال"         : "Continuity Check";
+    case TOOL_EVENODD:   return is_ar ? "الزوجية والفردية"      : "Even & Odd Symmetry";
+    case TOOL_INV_ZERO:  return is_ar ? "الدالة العكسية"        : "Inverse & Zeros";
+    case TOOL_COMP:      return is_ar ? "التركيب والضرب"        : "Compose & Multiply";
+    default:             return is_ar ? "الأنماط"               : "Modes";
+    }
+}
 
 int mth_get_mode_count(int tool_id)
 {

@@ -812,7 +812,7 @@ static void draw_mode_picker_overlay(void)
     cat_small(g_tmp_buf, sizeof(g_tmp_buf), "/");
     append_int_ascii(g_tmp_buf, sizeof(g_tmp_buf), cnt);
     int lw = r_draw_ascii(x0 + 8, y0 + 2, g_tmp_buf, COL_GOLD);
-    const char *htitle = ar ? "اختر النمط" : "Select Mode";
+    const char *htitle = mth_get_mode_picker_title(g_active_tool, ar);
     r_draw_text_box(lw + 8, x1 - 8, y0 + 2, htitle, strlen(htitle),
                     COL_TEXT, y0 + 1, y0 + hdr_h, ar ? 2 : 1);
 
