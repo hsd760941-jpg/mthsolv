@@ -32,7 +32,8 @@ enum {
     TRIG_TAN = 2,
     TRIG_CSC = 3,
     TRIG_SEC = 4,
-    TRIG_COT = 5
+    TRIG_COT = 5,
+    TRIG_ANG = 6
 };
 
 enum {
@@ -92,13 +93,34 @@ typedef struct {
     double cos_2t;
     double tan_2t;
     int tan2t_defined;
+    double sin_half;
+    double cos_half;
+    double tan_half;
+    int tan_half_defined;
 } Trig6Res;
+
+typedef struct {
+    double deg_norm;    /* normalized angle in [0, 360) */
+    int    ref_deg;     /* reference angle in [0, 90] (for 15-deg multiples) */
+    int    quad;        /* 0 = axis, 1..4 = quadrant */
+    int    is_exact_15; /* 1 if exact 15-degree multiple */
+    double vals[6];     /* sin, cos, tan, csc, sec, cot */
+    int    defined[6];
+    char   exact_str[6][24];
+} TrigAngleRes;
 
 typedef struct {
     double rhs_val;
     int count;          /* 0, 1, or 2 solutions in [0, 360) */
     double sol[2];
 } TrigEqRes;
+
+typedef struct {
+    int    u_count;     /* 1 or 2 real algebraic roots of a*u^2 + b*u + c = 0 */
+    double u_vals[2];
+    int    count;       /* 0..4 sorted distinct angles in [0, 360) */
+    double sol[4];
+} TrigEqQuadRes;
 
 typedef struct {
     double c;
@@ -173,6 +195,17 @@ typedef struct {
     double limit_val;
 } DiscRatRes;
 
+typedef struct {
+    int    has_x0;      /* 1 = evaluated at x0, 0 = auto-found denominator roots */
+    int    root_count;  /* 0, 1, or 2 (when has_x0 == 0); 1 when has_x0 == 1 */
+    double roots[2];
+    double num[2];
+    double den[2];
+    int    type[2];     /* 0 = continuous, 1 = removable (0/0), 2 = infinite (c/0) */
+    int    has_limit[2];
+    double limit_val[2];
+} DiscRatQuadRes;
+
 const MathToolDef *mth_get_tool(int tool_id);
 const char *mth_trig_name(int func_id);
 const char *mth_teq_name(int func_id);
@@ -190,6 +223,7 @@ void mth_build_echo_hl(int tool_id, const char inputs[MTH_MAX_VARS][18],
 /* Exact simplified fraction/radical formatter for S<->D toggle. */
 void mth_format_exact_trig(double v, char *out, int out_sz);
 void mth_trig6_format_out(const Trig6Res *tr, int exact_mode, MathSolveOut *out);
+void mth_trig_angle_format_out(const TrigAngleRes *ar, int exact_mode, MathSolveOut *out);
 
 /* Numeric core API (1 = ok, 0 = error). */
 int mth_solve_secant(double x1, double y1, double x2, double y2,
@@ -234,11 +268,18 @@ int mth_solve_exp_gen_ex(double a, double p, double q, double b, double r, doubl
                          char *err_out, int err_sz);
 int mth_solve_log_eq(double b, double a, double c, double k,
                      double *x_out, char *err_out, int err_sz);
+int mth_solve_log_eq2(double a, double c, double d, double e,
+                      double *x_out, double *arg_out, int *is_extraneous_out,
+                      char *err_out, int err_sz);
 int mth_trig6_sign_ok(int func_id, int quad, double val);
 int mth_solve_trig6(int func_id, int quad, double val,
                     Trig6Res *res, char *err_out, int err_sz);
+int mth_solve_trig_angle(double deg, TrigAngleRes *res,
+                         char *err_out, int err_sz);
 int mth_solve_trig_eq(int func_id, double a, double b, double c,
                       TrigEqRes *res, char *err_out, int err_sz);
+int mth_solve_trig_eq_quad(int func_id, double a, double b, double c,
+                           TrigEqQuadRes *res, char *err_out, int err_sz);
 int mth_solve_parabola_direct_v(double A, double M, double B,
                                 ParabolaRes *res, char *err_out, int err_sz);
 int mth_solve_parabola_direct_h(double A, double M, double B,
@@ -247,6 +288,12 @@ int mth_solve_parabola_std_v(double h, double k, double val_4c,
                              ParabolaRes *res, char *err_out, int err_sz);
 int mth_solve_parabola_std_h(double h, double k, double val_4c,
                              ParabolaRes *res, char *err_out, int err_sz);
+int mth_solve_parabola_gen_v(double a, double b, double c,
+                             ParabolaRes *res, char *eq_out, int eq_sz,
+                             char *err_out, int err_sz);
+int mth_solve_parabola_gen_h(double a, double b, double c,
+                             ParabolaRes *res, char *eq_out, int eq_sz,
+                             char *err_out, int err_sz);
 int mth_solve_parabola_rev(double h, double k, double fx, double fy,
                            ParabolaRes *res, char *eq_out, int eq_sz,
                            char *err_out, int err_sz);
@@ -257,6 +304,10 @@ int mth_solve_disc(double x0, double a1, double b1, double a2, double b2,
                    DiscRes *res, char *err_out, int err_sz);
 int mth_solve_disc_rat(double x0, double p, double q, double r, double a, double b,
                        DiscRatRes *res, char *err_out, int err_sz);
+int mth_solve_disc_rat_quad(int has_x0, double x0,
+                            double p, double q, double r,
+                            double a, double b, double c,
+                            DiscRatQuadRes *res, char *err_out, int err_sz);
 int mth_solve_evenodd(double a5, double a4, double a3, double a2, double a1, double a0,
                       EvenOddRes *res, char *err_out, int err_sz);
 int mth_solve_inv_zero(double a, double b,

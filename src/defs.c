@@ -186,7 +186,17 @@ static const char * const g_ch3_lines[] = {
     "@sin(2t) = 2 * sin(t) * cos(t)",
     "@cos(2t) = cos^2(t) - sin^2(t)",
     "@cos(2t) = 1 - 2*sin^2(t)",
-    "@tan(2t) = 2*tan(t) / (1 - tan^2(t))"
+    "@tan(2t) = 2*tan(t) / (1 - tan^2(t))",
+    "# متطابقات المجموع والفرق",
+    "@sin(A\xC2\xB1" "B) = sinA cosB \xC2\xB1 cosA sinB",
+    "@cos(A+B) = cosA cosB - sinA sinB",
+    "@cos(A-B) = cosA cosB + sinA sinB",
+    "@tan(A+B) = (tanA+tanB)/(1-tanA tanB)",
+    "@tan(A-B) = (tanA-tanB)/(1+tanA tanB)",
+    "# متطابقات نصف الزاوية",
+    "@sin(\xCE\xB8/2) = \xC2\xB1sqrt((1 - cos\xCE\xB8)/2)",
+    "@cos(\xCE\xB8/2) = \xC2\xB1sqrt((1 + cos\xCE\xB8)/2)",
+    "@tan(\xCE\xB8/2) = \xC2\xB1sqrt((1-cos\xCE\xB8)/(1+cos\xCE\xB8))"
 };
 
 static const char * const g_ch3_lines_en[] = {
@@ -221,7 +231,17 @@ static const char * const g_ch3_lines_en[] = {
     "- sin(2t) = 2 * sin(t) * cos(t)",
     "- cos(2t) = cos^2(t) - sin^2(t)",
     "- cos(2t) = 1 - 2*sin^2(t)",
-    "- tan(2t) = 2*tan(t) / (1 - tan^2(t))"
+    "- tan(2t) = 2*tan(t) / (1 - tan^2(t))",
+    "# Sum & Difference Identities",
+    "- sin(A\xC2\xB1" "B) = sinA cosB \xC2\xB1 cosA sinB",
+    "- cos(A+B) = cosA cosB - sinA sinB",
+    "- cos(A-B) = cosA cosB + sinA sinB",
+    "- tan(A+B) = (tanA+tanB)/(1-tanA tanB)",
+    "- tan(A-B) = (tanA-tanB)/(1+tanA tanB)",
+    "# Half-Angle Identities",
+    "- sin(\xCE\xB8/2) = \xC2\xB1sqrt((1 - cos\xCE\xB8)/2)",
+    "- cos(\xCE\xB8/2) = \xC2\xB1sqrt((1 + cos\xCE\xB8)/2)",
+    "- tan(\xCE\xB8/2) = \xC2\xB1sqrt((1-cos\xCE\xB8)/(1+cos\xCE\xB8))"
 };
 
 static const char * const g_ch4_lines[] = {

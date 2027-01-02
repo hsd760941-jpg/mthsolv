@@ -305,9 +305,13 @@ static int solver_var_count(void)
         if (g_mode_sel >= 1 && g_mode_sel <= 4) return 1;
         return 2;
     }
-    if (g_active_tool == TOOL_LOG_EQ)    return (g_mode_sel >= 1) ? 2 : 4;
+    if (g_active_tool == TOOL_LOG_EQ)    return (g_mode_sel == 1 || g_mode_sel == 2) ? 2 : 4;
     if (g_active_tool == TOOL_PARAB_REV) return (g_mode_sel >= 1) ? 3 : 4;
-    if (g_active_tool == TOOL_DISC)      return (g_mode_sel == 1) ? 6 : 5;
+    if (g_active_tool == TOOL_DISC) {
+        if (g_mode_sel == 1) return 6;
+        if (g_mode_sel == 2) return 7;
+        return 5;
+    }
     if (g_active_tool == TOOL_EVENODD)   return (g_mode_sel == 1) ? 7 : 6;
     if (g_active_tool == TOOL_INV_ZERO) {
         if (g_mode_sel == 1) return 4;
@@ -321,7 +325,7 @@ static int solver_var_count(void)
 static int solver_focus_count(void)
 {
     if (g_active_tool == TOOL_INTERVAL) return 1 + solver_var_count();
-    if (g_active_tool == TOOL_TRIG6)    return 3; /* 0:v, 1:func, 2:quad */
+    if (g_active_tool == TOOL_TRIG6)    return (g_mode_sel == TRIG_ANG) ? 2 : 3;
     if (g_active_tool == TOOL_TRIG_EQ)  return 4; /* 0:func, 1:a, 2:b, 3:c */
     return solver_var_count();
 }
@@ -358,13 +362,22 @@ static const char *solver_var_sym(int idx)
         static const char * const s[9] = { "c1", "p1", "c2", "p2", "c3", "p3", "k", "x1", "x2" };
         return s[idx];
     }
-    if (g_active_tool == TOOL_LOG_EQ && g_mode_sel >= 1) {
-        return (idx == 0) ? "b" : "x";
+    if (g_active_tool == TOOL_LOG_EQ) {
+        if (g_mode_sel == 3) {
+            static const char * const s[4] = { "a", "c", "d", "e" };
+            return s[idx];
+        }
+        if (g_mode_sel >= 1) return (idx == 0) ? "b" : "x";
     }
     if ((g_active_tool == TOOL_PARAB_V || g_active_tool == TOOL_PARAB_H) && g_mode_sel == 1) {
         if (idx == 0) return "A";
         if (idx == 1) return "M";
         return "B";
+    }
+    if ((g_active_tool == TOOL_PARAB_V || g_active_tool == TOOL_PARAB_H) && g_mode_sel == 2) {
+        if (idx == 0) return "a";
+        if (idx == 1) return "b";
+        return "c";
     }
     if (g_active_tool == TOOL_PARAB_REV && g_mode_sel >= 1) {
         if (idx == 0) return "h";
@@ -373,6 +386,10 @@ static const char *solver_var_sym(int idx)
     }
     if (g_active_tool == TOOL_DISC && g_mode_sel == 1) {
         static const char * const syms[6] = { "x0", "p", "q", "r", "a", "b" };
+        return syms[idx];
+    }
+    if (g_active_tool == TOOL_DISC && g_mode_sel == 2) {
+        static const char * const syms[7] = { "x0", "p", "q", "r", "a", "b", "c" };
         return syms[idx];
     }
     if (g_active_tool == TOOL_EVENODD && g_mode_sel == 1) {
@@ -426,6 +443,20 @@ static const char *solver_var_hint_sym(int idx)
             if (idx == 3) return "m:x";
         }
     }
+    if (g_active_tool == TOOL_PARAB_V && g_mode_sel == 2) {
+        if (idx == 0) return "a:x^2";
+        if (idx == 1) return "b:x";
+    }
+    if (g_active_tool == TOOL_PARAB_H && g_mode_sel == 2) {
+        if (idx == 0) return "a:y^2";
+        if (idx == 1) return "b:y";
+    }
+    if (g_active_tool == TOOL_DISC && g_mode_sel == 2) {
+        if (idx == 1) return "p:x^2";
+        if (idx == 2) return "q:x";
+        if (idx == 4) return "a:x^2";
+        if (idx == 5) return "b:x";
+    }
     if (g_active_tool == TOOL_PARAB_REV && g_mode_sel == 1 && idx == 2) return "y=d";
     if (g_active_tool == TOOL_PARAB_REV && g_mode_sel == 2 && idx == 2) return "x=d";
     return solver_var_sym(idx);
@@ -471,7 +502,16 @@ static const char *solver_var_def_hint(int idx)
     }
     if ((g_active_tool == TOOL_PARAB_V || g_active_tool == TOOL_PARAB_H) &&
         g_mode_sel == 1 && idx == 1) return NULL;
-    if (g_active_tool == TOOL_LOG_EQ) return NULL;
+    if ((g_active_tool == TOOL_PARAB_V || g_active_tool == TOOL_PARAB_H) &&
+        g_mode_sel == 2) return (idx == 0) ? NULL : "0";
+    if (g_active_tool == TOOL_DISC && g_mode_sel == 2) {
+        return (idx == 0) ? "opt" : "0";
+    }
+    if (g_active_tool == TOOL_LOG_EQ) {
+        if (g_mode_sel == 3) return (idx == 0 || idx == 2) ? "1" : "0";
+        if (g_mode_sel == 0) return mth_get_tool(TOOL_LOG_EQ)->vars[idx].def_hint;
+        return NULL;
+    }
     return mth_get_tool(g_active_tool)->vars[idx].def_hint;
 }
 
@@ -575,7 +615,7 @@ static void draw_input_field(int x0, int y0, int x1, int y1,
                focused ? COL_INPUT_ACT : COL_INPUT_BG,
                focused ? COL_INPUT_FOCUS : COL_INPUT_BORDER);
 
-    int lw = r_draw_ascii(x0 + 4, y0 + 1, sym, COL_CYAN);
+    int lw = r_draw_ascii_clipped(x0 + 4, y0 + 1, x1 - 3, sym, COL_CYAN);
     const char *disp;
     uint16_t vcol;
     if (val[0] != '\0') {
@@ -588,13 +628,26 @@ static void draw_input_field(int x0, int y0, int x1, int y1,
         disp = "";
         vcol = COL_TEXT;
     }
-    if (disp[0] != '\0') {
-        r_draw_ascii(lw + 4, y0 + 1, disp, vcol);
+
+    int text_x = lw + 4;
+    int x_max = x1 - 3;
+    int avail_w = x_max - text_x - (focused ? 3 : 0);
+    if (avail_w < 6) avail_w = 6;
+    const char *vis_disp = disp;
+    if (val[0] != '\0' && vis_disp[0] != '\0') {
+        while (vis_disp[1] != '\0' && r_measure_ascii(vis_disp) > avail_w) {
+            vis_disp++;
+        }
+    }
+
+    int end_x = text_x;
+    if (vis_disp[0] != '\0') {
+        end_x = r_draw_ascii_clipped(text_x, y0 + 1, x_max, vis_disp, vcol);
     }
 
     if (focused) {
-        int cur_x = lw + 4 + ((disp[0] != '\0') ? r_measure_ascii(disp) : 0) + 1;
-        if (cur_x < x1 - 3) {
+        int cur_x = end_x + 1;
+        if (cur_x < x1 - 2) {
             drect(cur_x, y0 + 3, cur_x + 1, y1 - 3, COL_GOLD);
         }
     }
@@ -655,10 +708,11 @@ static void draw_result_box(int top_y)
         int ry = y_start + i * row_h + (row_h - 16) / 2;
         if (g_res.two_col == 1) {
             int mid = SCREEN_W / 2;
-            r_draw_ascii(10, ry, g_res.lines_left[i], COL_RES_TEXT);
+            r_draw_ascii_clipped(10, ry, mid - 2, g_res.lines_left[i], COL_RES_TEXT);
             if (g_res.lines_right[i][0]) {
-                uint16_t rc = (g_active_tool == TOOL_TRIG6 && i == 4) ? COL_GOLD : COL_RES_TEXT;
-                r_draw_ascii(mid + 6, ry, g_res.lines_right[i], rc);
+                uint16_t rc = (g_active_tool == TOOL_TRIG6 && g_mode_sel == TRIG_ANG && i == 3)
+                    ? COL_GOLD : COL_RES_TEXT;
+                r_draw_ascii_clipped(mid + 4, ry, SCREEN_W - 8, g_res.lines_right[i], rc);
             }
         } else if (g_res.two_col == 2) {
             const char *lhs = g_res.lines_left[i];
@@ -670,24 +724,31 @@ static void draw_result_box(int top_y)
                                     lbl, strlen(lbl), COL_RES_TEXT, top_y + 1, bot_y - 1, 2);
                 } else {
                     int lw = r_measure_ascii(lbl);
-                    r_draw_ascii(SCREEN_W - 12 - lw, ry, lbl, COL_RES_TEXT);
+                    int lx = SCREEN_W - 12 - lw;
+                    if (lx < 10) lx = 10;
+                    r_draw_ascii_clipped(lx, ry, SCREEN_W - 8, lbl, COL_RES_TEXT);
+                }
+            } else if (lbl[0]) {
+                /* Pure LTR math left, pure label right (strict non-overlapping BiDi) */
+                if (is_utf8_non_ascii(lbl)) {
+                    int lbl_x0 = (g_active_tool == TOOL_INTERVAL && g_mode_sel == 9 && i == 2)
+                        ? 326 : 262;
+                    r_draw_ascii_clipped(10, ry, lbl_x0 - 4, lhs, COL_RES_TEXT);
+                    r_draw_text_box(lbl_x0, SCREEN_W - 10, ry,
+                                    lbl, strlen(lbl), COL_GOLD, top_y + 1, bot_y - 1, 2);
+                } else {
+                    int lw = r_measure_ascii(lbl);
+                    int lx = SCREEN_W - 10 - lw;
+                    if (lx < 180) lx = 180;
+                    r_draw_ascii_clipped(10, ry, lx - 4, lhs, COL_RES_TEXT);
+                    r_draw_ascii_clipped(lx, ry, SCREEN_W - 8, lbl, COL_GOLD);
                 }
             } else {
-                /* Pure LTR math left, pure label right (strict non-overlapping BiDi) */
-                r_draw_ascii(10, ry, lhs, COL_RES_TEXT);
-                if (lbl[0]) {
-                    if (is_utf8_non_ascii(lbl)) {
-                        r_draw_text_box(262, SCREEN_W - 10, ry,
-                                        lbl, strlen(lbl), COL_GOLD, top_y + 1, bot_y - 1, 2);
-                    } else {
-                        int lw = r_measure_ascii(lbl);
-                        r_draw_ascii(SCREEN_W - 10 - lw, ry, lbl, COL_GOLD);
-                    }
-                }
+                r_draw_ascii_clipped(10, ry, SCREEN_W - 8, lhs, COL_RES_TEXT);
             }
         } else {
             /* Pure LTR single line (e.g. TOOL_COMP) */
-            r_draw_ascii(10, ry, g_res.lines_left[i], COL_RES_TEXT);
+            r_draw_ascii_clipped(10, ry, SCREEN_W - 8, g_res.lines_left[i], COL_RES_TEXT);
         }
     }
 }
@@ -767,49 +828,70 @@ static void draw_solver_screen(void)
         draw_echo_strip(98);
         res_top = 116;
     } else if (g_active_tool == TOOL_TRIG6) {
-        f4_label = "Func";
-        copy_small(g_tmp_buf, sizeof(g_tmp_buf), mth_trig_name(g_mode_sel));
-        cat_small(g_tmp_buf, sizeof(g_tmp_buf), " =");
+        f4_label = "Mode";
+        if (g_mode_sel == TRIG_ANG) {
+            copy_small(g_tmp_buf, sizeof(g_tmp_buf), "\xCE\xB8\xC2\xB0=");
+        } else {
+            copy_small(g_tmp_buf, sizeof(g_tmp_buf), mth_trig_name(g_mode_sel));
+            cat_small(g_tmp_buf, sizeof(g_tmp_buf), " =");
+        }
         draw_input_field(6, 40, 214, 58, g_tmp_buf, g_inputs[0], NULL, (g_focus_var == 0));
-        const char *lbl = ar ? "قيمة النسبة المثلثية" : "Trig ratio value";
-        r_draw_text_box(220, SCREEN_W - 8, 41, lbl, strlen(lbl), COL_TEXT_DIM, 40, 58, dir);
+        if (g_has_result && g_res.ok) {
+            const char *sd_lbl = g_trig_exact ? "S<->D: Exact" : "S<->D: Dec";
+            int sw = r_measure_ascii(sd_lbl);
+            r_draw_ascii(SCREEN_W - 10 - sw, 41, sd_lbl, g_trig_exact ? COL_GOLD : COL_CYAN);
+        } else {
+            const char *lbl = (g_mode_sel == TRIG_ANG)
+                ? (ar ? "الزاوية بالدرجات" : "Angle in degrees")
+                : (ar ? "قيمة النسبة المثلثية" : "Trig ratio value");
+            r_draw_text_box(220, SCREEN_W - 8, 41, lbl, strlen(lbl), COL_TEXT_DIM, 40, 58, dir);
+        }
 
-        /* 6 trig function pills (y = 60..77) */
-        int fx = 6;
-        for (int f = 0; f < 6; f++) {
-            int fw = 61;
+        /* 7 pills: sin, cos, tan, csc, sec, cot, ANG (y = 60..77) */
+        int fx = 7;
+        for (int f = 0; f < 7; f++) {
+            int fw = 52;
             int act = (g_mode_sel == f);
             r_draw_box(fx, 60, fx + fw, 77,
                        act ? COL_SEL_GREEN : COL_CARD_BG,
                        act ? COL_SEL_BORDER : ((g_focus_var == 1) ? COL_INPUT_FOCUS : COL_BORDER));
             const char *nm = mth_trig_name(f);
             int nw = r_measure_ascii(nm);
-            r_draw_ascii(fx + (fw - nw) / 2, 60, nm, act ? COL_RES_TEXT : COL_TEXT_DIM);
+            r_draw_ascii(fx + (fw - nw) / 2, 60, nm,
+                         act ? ((f == TRIG_ANG) ? COL_GOLD : COL_RES_TEXT) : COL_TEXT_DIM);
             fx += fw + 3;
         }
 
-        /* 4 full-width quadrant pills with exam-style theta ranges (y = 79..96) */
-        static const char * const q_labels[4] = {
-            "0<\xCE\xB8<90", "90<\xCE\xB8<180", "180<\xCE\xB8<270", "270<\xCE\xB8<360"
-        };
-        int qx = 6;
-        for (int q = 1; q <= 4; q++) {
-            int qw = 93;
-            int act = (g_quad == q);
-            r_draw_box(qx, 79, qx + qw, 96,
-                       act ? COL_SEL_GREEN : COL_CARD_BG,
-                       act ? COL_SEL_BORDER : ((g_focus_var == 2) ? COL_INPUT_FOCUS : COL_BORDER));
-            int qw_t = r_measure_ascii(q_labels[q - 1]);
-            r_draw_ascii(qx + (qw - qw_t) / 2, 79, q_labels[q - 1], act ? COL_GOLD : COL_TEXT_DIM);
-            qx += qw + 4;
+        /* Row y = 79..96: exact-15 info strip in ANG mode, or 4 exam-style quadrant pills */
+        if (g_mode_sel == TRIG_ANG) {
+            r_draw_box(6, 79, SCREEN_W - 7, 96, COL_EQ_BG, COL_EQ_BORDER);
+            const char *info = "Exact 15\xC2\xB0 multiples: 0,15,30,45,60,75,90,105...";
+            int iw = r_measure_ascii(info);
+            r_draw_ascii((SCREEN_W - iw) / 2, 79, info, COL_CYAN);
+        } else {
+            static const char * const q_labels[4] = {
+                "0<\xCE\xB8<90", "90<\xCE\xB8<180", "180<\xCE\xB8<270", "270<\xCE\xB8<360"
+            };
+            int qx = 6;
+            for (int q = 1; q <= 4; q++) {
+                int qw = 93;
+                int act = (g_quad == q);
+                r_draw_box(qx, 79, qx + qw, 96,
+                           act ? COL_SEL_GREEN : COL_CARD_BG,
+                           act ? COL_SEL_BORDER : ((g_focus_var == 2) ? COL_INPUT_FOCUS : COL_BORDER));
+                int qw_t = r_measure_ascii(q_labels[q - 1]);
+                r_draw_ascii(qx + (qw - qw_t) / 2, 79, q_labels[q - 1], act ? COL_GOLD : COL_TEXT_DIM);
+                qx += qw + 4;
+            }
         }
         res_top = 98;
     } else if (g_active_tool == TOOL_TRIG_EQ) {
-        f4_label = "Func";
+        f4_label = "Mode";
+        int is_q = (g_mode_sel >= 3);
         int fx = 6;
         for (int f = 0; f < 3; f++) {
             int fw = 72;
-            int act = (g_mode_sel == f);
+            int act = ((g_mode_sel % 3) == f);
             r_draw_box(fx, 40, fx + fw, 58,
                        act ? COL_SEL_GREEN : COL_CARD_BG,
                        act ? COL_SEL_BORDER : ((g_focus_var == 0) ? COL_INPUT_FOCUS : COL_BORDER));
@@ -818,9 +900,10 @@ static void draw_solver_screen(void)
             r_draw_ascii(fx + (fw - nw) / 2, 41, nm, act ? COL_GOLD : COL_TEXT_DIM);
             fx += fw + 6;
         }
-        const char *flbl = ar ? "اختر الدالة" : "Select Func";
-        r_draw_text_box(244, SCREEN_W - 8, 41, flbl, strlen(flbl),
-                        (g_focus_var == 0) ? COL_GOLD : COL_TEXT_DIM, 40, 58, dir);
+        r_draw_box(242, 40, SCREEN_W - 7, 58, COL_EQ_BG, is_q ? COL_GOLD : COL_EQ_BORDER);
+        const char *mlbl = is_q ? "af^2+bf+c=0" : "a*f+b=c";
+        int mlw = r_measure_ascii(mlbl);
+        r_draw_ascii(242 + (SCREEN_W - 7 - 242 - mlw) / 2, 41, mlbl, is_q ? COL_GOLD : COL_CYAN);
 
         int w = 124;
         for (int i = 0; i < 3; i++) {
@@ -1155,13 +1238,13 @@ static void cycle_f4_mode(int dir)
     } else if (g_active_tool == TOOL_INTERVAL) {
         g_mode_sel = ((g_mode_sel - 1) + dir + 14) % 14 + 1;
     } else if (g_active_tool == TOOL_LOG_EQ) {
-        g_mode_sel = (g_mode_sel + dir + 3) % 3;
+        g_mode_sel = (g_mode_sel + dir + 4) % 4;
     } else if (g_active_tool == TOOL_PARAB_V || g_active_tool == TOOL_PARAB_H) {
-        g_mode_sel = (g_mode_sel + dir + 2) % 2;
+        g_mode_sel = (g_mode_sel + dir + 3) % 3;
     } else if (g_active_tool == TOOL_PARAB_REV) {
         g_mode_sel = (g_mode_sel + dir + 3) % 3;
     } else if (g_active_tool == TOOL_DISC) {
-        g_mode_sel = (g_mode_sel + dir + 2) % 2;
+        g_mode_sel = (g_mode_sel + dir + 3) % 3;
     } else if (g_active_tool == TOOL_EVENODD) {
         g_mode_sel = (g_mode_sel + dir + 2) % 2;
     } else if (g_active_tool == TOOL_INV_ZERO) {
@@ -1169,15 +1252,16 @@ static void cycle_f4_mode(int dir)
     } else if (g_active_tool == TOOL_COMP) {
         g_mode_sel = (g_mode_sel + dir + 3) % 3;
     } else if (g_active_tool == TOOL_TRIG6) {
-        g_mode_sel = (g_mode_sel + dir + 6) % 6;
+        g_mode_sel = (g_mode_sel + dir + 7) % 7;
+        if (g_mode_sel == TRIG_ANG) g_trig_exact = 1;
     } else if (g_active_tool == TOOL_TRIG_EQ) {
-        g_mode_sel = (g_mode_sel + dir + 3) % 3;
+        /* Toggle Linear (0..2) <-> Quadratic (3..5) while preserving sin/cos/tan */
+        g_mode_sel = (g_mode_sel + 3) % 6;
     } else {
         return;
     }
-    int fcnt = solver_focus_count();
-    if (g_focus_var >= fcnt) g_focus_var = 0;
-    g_has_result = 0;
+    /* Auto-clear stale inputs & result on F4 mode switch */
+    clear_inputs();
 }
 
 static void handle_solver_key(int k)
@@ -1229,7 +1313,13 @@ static void handle_solver_key(int k)
             return;
         }
         if (g_active_tool == TOOL_TRIG6 && g_focus_var == 1) {
-            g_mode_sel = (g_mode_sel + dir + 6) % 6;
+            int was_ang = (g_mode_sel == TRIG_ANG);
+            g_mode_sel = (g_mode_sel + dir + 7) % 7;
+            if ((g_mode_sel == TRIG_ANG) != was_ang) {
+                g_inputs[0][0] = '\0';
+                g_input_len[0] = 0;
+                if (g_mode_sel == TRIG_ANG) g_trig_exact = 1;
+            }
             g_has_result = 0;
             return;
         }
@@ -1239,7 +1329,9 @@ static void handle_solver_key(int k)
             return;
         }
         if (g_active_tool == TOOL_TRIG_EQ && g_focus_var == 0) {
-            g_mode_sel = (g_mode_sel + dir + 3) % 3;
+            int base = (g_mode_sel >= 3) ? 3 : 0;
+            int fid = ((g_mode_sel % 3) + dir + 3) % 3;
+            g_mode_sel = base + fid;
             g_has_result = 0;
             return;
         }
@@ -1253,17 +1345,22 @@ static void handle_solver_key(int k)
         if (d) {
             if (g_active_tool == TOOL_INTERVAL) {
                 g_mode_sel = (d == '0') ? 10 : (d - '0');
-                int nf = solver_focus_count();
-                if (g_focus_var >= nf) g_focus_var = 0;
-                g_has_result = 0;
-            } else if (g_active_tool == TOOL_TRIG6 && g_focus_var == 1 && d >= '1' && d <= '6') {
+                clear_inputs();
+            } else if (g_active_tool == TOOL_TRIG6 && g_focus_var == 1 && d >= '1' && d <= '7') {
+                int was_ang = (g_mode_sel == TRIG_ANG);
                 g_mode_sel = d - '1';
+                if ((g_mode_sel == TRIG_ANG) != was_ang) {
+                    g_inputs[0][0] = '\0';
+                    g_input_len[0] = 0;
+                    if (g_mode_sel == TRIG_ANG) g_trig_exact = 1;
+                }
                 g_has_result = 0;
             } else if (g_active_tool == TOOL_TRIG6 && g_focus_var == 2 && d >= '1' && d <= '4') {
                 g_quad = d - '0';
                 g_has_result = 0;
             } else if (g_active_tool == TOOL_TRIG_EQ && d >= '1' && d <= '3') {
-                g_mode_sel = d - '1';
+                int base = (g_mode_sel >= 3) ? 3 : 0;
+                g_mode_sel = base + (d - '1');
                 g_has_result = 0;
             }
         }

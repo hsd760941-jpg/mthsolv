@@ -15,7 +15,9 @@ static MathSolveOut g_out;
 static PolyRes      g_poly;
 static QuadRes      g_quad;
 static Trig6Res     g_trig;
+static TrigAngleRes g_tang;
 static TrigEqRes    g_teq;
+static TrigEqQuadRes g_teqq;
 static ParabolaRes  g_par;
 
 static InvZeroRes   g_iz;
@@ -24,10 +26,12 @@ static InvRootRes   g_irt;
 static InvPowRes    g_ip;
 static DiscRes      g_dr;
 static DiscRatRes   g_drr;
+static DiscRatQuadRes g_drq;
 static EvenOddRes   g_eo;
 static CompRes      g_cr;
 static int          g_yint_def;
-static double       g_fx1, g_fx2, g_ms;
+static int          g_extr;
+static double       g_fx1, g_fx2, g_ms, g_arg;
 static char         g_f_int[56];
 static char         g_f_ineq[56];
 static char         g_f_set[56];
@@ -312,12 +316,15 @@ int main(void)
 
     clear_in(); set_in(0, "4/5");
     mth_solve_ui_lang(TOOL_TRIG6, g_inputs, TRIG_SIN, 1, 1, 0, &g_out);
-    check_true("trig ui exact ok", g_out.ok);
-    check_str("trig ui exact sin",   g_out.lines_left[0],  "sin=4/5");
-    check_str("trig ui exact cos2t", g_out.lines_right[3], "cos2t=-7/25");
-    check_str("trig ui exact tag",   g_out.lines_right[4], "S<->D: Exact");
+    check_true("trig ui exact ok", g_out.ok && g_out.line_count == 6);
+    check_str("trig ui exact sin",    g_out.lines_left[0],  "sin=4/5");
+    check_str("trig ui exact cos2t",  g_out.lines_right[3], "cos2t=-7/25");
+    check_str("trig ui exact tan2t",  g_out.lines_left[4],  "tan2t=-24/7");
+    check_str("trig ui exact tanhf",  g_out.lines_right[4], "tan(t/2)=1/2");
+    check_str("trig ui exact sinhf",  g_out.lines_left[5],  "sin(t/2)=sqrt(5)/5");
+    check_str("trig ui exact coshf",  g_out.lines_right[5], "cos(t/2)=2*sqrt(5)/5");
     mth_solve_ui_lang(TOOL_TRIG6, g_inputs, TRIG_SIN, 1, 0, 0, &g_out);
-    check_str("trig ui dec tag",     g_out.lines_right[4], "S<->D: Dec");
+    check_str("trig ui dec tanhf",    g_out.lines_right[4], "tan(t/2)=0.5");
 
     /* 10. Trigonometric equation solver: a * f(t) + b = c in [0, 360) */
     check_true("teq sin ok", mth_solve_trig_eq(TEQ_SIN, 2, -1, 0, &g_teq, g_err, sizeof(g_err)));
@@ -760,9 +767,11 @@ int main(void)
             { TOOL_SECANT, 2, 7 }, { TOOL_SECANT, 3, 6 }, { TOOL_SECANT, 4, 5 },
             { TOOL_POLY, 1, 9 }, { TOOL_EVENODD, 1, 7 },
             { TOOL_PARAB_REV, 1, 3 }, { TOOL_PARAB_REV, 2, 3 },
-            { TOOL_INV_ZERO, 3, 3 }, { TOOL_COMP, 1, 6 }, { TOOL_COMP, 2, 6 }
+            { TOOL_INV_ZERO, 3, 3 }, { TOOL_COMP, 1, 6 }, { TOOL_COMP, 2, 6 },
+            { TOOL_LOG_EQ, 3, 4 }, { TOOL_TRIG6, TRIG_ANG, 1 }, { TOOL_TRIG_EQ, 3, 3 },
+            { TOOL_PARAB_V, 2, 3 }, { TOOL_PARAB_H, 2, 3 }, { TOOL_DISC, 2, 7 }
         };
-        for (int r = 0; r < 10; r++) {
+        for (int r = 0; r < 16; r++) {
             int tid = new_modes[r][0], ms = new_modes[r][1], vc = new_modes[r][2];
             const char *plain = mth_get_example(tid, ms);
             for (int v_i = 0; v_i < vc; v_i++) {
@@ -775,6 +784,168 @@ int main(void)
                 check_str("new mode ex hl == plain", g_buf, plain);
             }
         }
+    }
+
+    /* 24. Final Build Tests: Half-Angle, Exact 15-deg ANG, Quad Trig Eq, Gen Parabola, 2LOG, RAT2, EN errors */
+    {
+        /* 24a. #9 Half-Angle Q3 (cos = -3/5 in 180<theta<270 => theta/2 in Q2: sin>0, cos<0, tan<0) */
+        check_true("half Q3 ok", mth_solve_trig6(TRIG_COS, 3, -0.6, &g_trig, g_err, sizeof(g_err)));
+        check_near("half Q3 sin", g_trig.sin_half, 2.0 * sqrt(5.0) / 5.0, 1e-9);
+        check_near("half Q3 cos", g_trig.cos_half, -sqrt(5.0) / 5.0, 1e-9);
+        check_near("half Q3 tan", g_trig.tan_half, -2.0, 1e-9);
+        clear_in(); set_in(0, "-3/5");
+        mth_solve_ui_lang(TOOL_TRIG6, g_inputs, TRIG_COS, 3, 1, 0, &g_out);
+        check_true("half Q3 ui ok", g_out.ok && g_out.line_count == 6);
+        check_str("half Q3 ui sin", g_out.lines_left[5],  "sin(t/2)=2*sqrt(5)/5");
+        check_str("half Q3 ui cos", g_out.lines_right[5], "cos(t/2)=-sqrt(5)/5");
+        check_str("half Q3 ui tan", g_out.lines_right[4], "tan(t/2)=-2");
+
+        /* 24b. #9 Exact 15-degree multiple angle mode (ANG) */
+        check_true("ang 105 ok", mth_solve_trig_angle(105.0, &g_tang, g_err, sizeof(g_err)));
+        check_true("ang 105 meta", g_tang.is_exact_15 == 1 && g_tang.quad == 2 && g_tang.ref_deg == 75);
+        check_str("ang 105 sin", g_tang.exact_str[0], "(sqrt(6)+sqrt(2))/4");
+        check_str("ang 105 cos", g_tang.exact_str[1], "(sqrt(2)-sqrt(6))/4");
+        check_str("ang 105 tan", g_tang.exact_str[2], "-2-sqrt(3)");
+        check_str("ang 105 cot", g_tang.exact_str[5], "sqrt(3)-2");
+        check_near("ang 105 sin val", g_tang.vals[0], (sqrt(6.0) + sqrt(2.0)) / 4.0, 1e-9);
+        check_near("ang 105 cos val", g_tang.vals[1], (sqrt(2.0) - sqrt(6.0)) / 4.0, 1e-9);
+
+        check_true("ang 15 ok", mth_solve_trig_angle(15.0, &g_tang, g_err, sizeof(g_err)));
+        check_str("ang 15 sin", g_tang.exact_str[0], "(sqrt(6)-sqrt(2))/4");
+        check_str("ang 15 tan", g_tang.exact_str[2], "2-sqrt(3)");
+
+        check_true("ang -15 ok", mth_solve_trig_angle(-15.0, &g_tang, g_err, sizeof(g_err)));
+        check_near("ang -15 norm", g_tang.deg_norm, 345.0, 1e-9);
+        check_str("ang -15 sin", g_tang.exact_str[0], "(sqrt(2)-sqrt(6))/4");
+        check_str("ang -15 cos", g_tang.exact_str[1], "(sqrt(6)+sqrt(2))/4");
+        check_str("ang -15 tan", g_tang.exact_str[2], "sqrt(3)-2");
+
+        check_true("ang 180 ok", mth_solve_trig_angle(180.0, &g_tang, g_err, sizeof(g_err)));
+        check_true("ang 180 axis", g_tang.is_exact_15 == 1 && g_tang.quad == 0);
+        check_str("ang 180 sin", g_tang.exact_str[0], "0");
+        check_str("ang 180 cos", g_tang.exact_str[1], "-1");
+        check_true("ang 180 csc undef", !g_tang.defined[3]);
+
+        check_true("ang 37 ok", mth_solve_trig_angle(37.0, &g_tang, g_err, sizeof(g_err)));
+        check_true("ang 37 non15", g_tang.is_exact_15 == 0 && g_tang.quad == 1);
+        check_near("ang 37 sin", g_tang.vals[0], sin(37.0 * MTH_PI / 180.0), 1e-9);
+
+        clear_in(); set_in(0, "105");
+        mth_solve_ui_lang(TOOL_TRIG6, g_inputs, TRIG_ANG, 1, 1, 0, &g_out);
+        check_true("ang ui exact ok", g_out.ok && g_out.line_count == 4);
+        check_str("ang ui exact sin", g_out.lines_left[0], "sin=(sqrt(6)+sqrt(2))/4");
+        check_str("ang ui exact tag", g_out.lines_right[3], "S<->D: Exact");
+
+        /* 24c. #10 Quadratic trig equations + theta/degree symbols */
+        check_true("teqq sin 3 ok", mth_solve_trig_eq_quad(TEQ_SIN, 2, -1, -1, &g_teqq, g_err, sizeof(g_err)));
+        check_true("teqq sin 3 cnt", g_teqq.count == 3);
+        check_near("teqq sin r0", g_teqq.sol[0], 90.0, 1e-6);
+        check_near("teqq sin r1", g_teqq.sol[1], 210.0, 1e-6);
+        check_near("teqq sin r2", g_teqq.sol[2], 330.0, 1e-6);
+
+        check_true("teqq cos 4 ok", mth_solve_trig_eq_quad(TEQ_COS, 2, 0, -1, &g_teqq, g_err, sizeof(g_err)));
+        check_true("teqq cos 4 cnt", g_teqq.count == 4);
+        check_near("teqq cos r0", g_teqq.sol[0], 45.0, 1e-6);
+        check_near("teqq cos r3", g_teqq.sol[3], 315.0, 1e-6);
+
+        check_true("teqq sin 1 ok", mth_solve_trig_eq_quad(TEQ_SIN, 1, -3, 2, &g_teqq, g_err, sizeof(g_err)));
+        check_true("teqq sin 1 cnt", g_teqq.count == 1);
+        check_near("teqq sin 1 r0", g_teqq.sol[0], 90.0, 1e-6);
+
+        check_true("teqq nosol", !mth_solve_trig_eq_quad(TEQ_SIN, 1, 0, 1, &g_teqq, g_err, sizeof(g_err)));
+
+        clear_in(); set_in(0, "2"); set_in(1, "-1"); set_in(2, "0");
+        mth_solve_ui_lang(TOOL_TRIG_EQ, g_inputs, TEQ_SIN, 1, 0, 0, &g_out);
+        check_true("teq lin theta deg", g_out.ok && strstr(g_out.lines_left[1], "\xCE\xB8") != NULL &&
+                   strstr(g_out.lines_left[1], "\xC2\xB0") != NULL && strstr(g_out.lines_left[1], "deg") == NULL);
+
+        clear_in(); set_in(0, "2"); set_in(1, "-1"); set_in(2, "-1");
+        mth_solve_ui_lang(TOOL_TRIG_EQ, g_inputs, 3 + TEQ_SIN, 1, 0, 1, &g_out);
+        check_true("teqq ui ok", g_out.ok && g_out.line_count == 3);
+        check_arabic_safe("teqq ui ar0", g_out.lines_right[0]);
+        check_arabic_safe("teqq ui ar1", g_out.lines_right[1]);
+        check_arabic_safe("teqq ui ar2", g_out.lines_right[2]);
+
+        /* 24d. #11/#12 General-form parabola completing the square */
+        check_true("parV gen ok", mth_solve_parabola_gen_v(2, -12, 19, &g_par, g_eq, sizeof(g_eq), g_err, sizeof(g_err)));
+        check_str("parV gen eq", g_eq, "(x - 3)^2 = 0.5(y - 1)");
+        check_near("parV gen h", g_par.h, 3.0, 1e-9);
+        check_near("parV gen k", g_par.k, 1.0, 1e-9);
+        check_near("parV gen fy", g_par.fy, 1.125, 1e-9);
+        check_near("parV gen dir", g_par.directrix, 0.875, 1e-9);
+        check_true("parV gen up", !g_par.is_horiz && g_par.dir_pos == 1);
+
+        check_true("parH gen ok", mth_solve_parabola_gen_h(-0.25, 1, 3, &g_par, g_eq, sizeof(g_eq), g_err, sizeof(g_err)));
+        check_str("parH gen eq", g_eq, "(y - 2)^2 = -4(x - 4)");
+        check_near("parH gen h", g_par.h, 4.0, 1e-9);
+        check_near("parH gen k", g_par.k, 2.0, 1e-9);
+        check_near("parH gen fx", g_par.fx, 3.0, 1e-9);
+        check_near("parH gen dir", g_par.directrix, 5.0, 1e-9);
+        check_true("parH gen left", g_par.is_horiz && g_par.dir_pos == 0);
+        check_true("parV gen a=0", !mth_solve_parabola_gen_v(0, 2, 1, &g_par, g_eq, sizeof(g_eq), g_err, sizeof(g_err)));
+
+        clear_in(); set_in(0, "2"); set_in(1, "-12"); set_in(2, "19");
+        mth_solve_ui_lang(TOOL_PARAB_V, g_inputs, 2, 1, 0, 1, &g_out);
+        check_true("parV gen ui 6rows", g_out.ok && g_out.line_count == 6);
+        check_str("parV gen ui row0", g_out.lines_left[0], "(x - 3)^2 = 0.5(y - 1)");
+        for (int i = 0; i < 6; i++) check_arabic_safe("parV gen ui ar", g_out.lines_right[i]);
+
+        /* 24e. #8 Two-log equality (valid + extraneous root check) */
+        check_true("2log valid", mth_solve_log_eq2(2, 1, 1, 5, &v, &g_arg, &g_extr, g_err, sizeof(g_err)));
+        check_near("2log valid x", v, 4.0, 1e-9);
+        check_near("2log valid arg", g_arg, 9.0, 1e-9);
+        check_true("2log not extr", g_extr == 0);
+
+        check_true("2log extr rej", !mth_solve_log_eq2(2, 1, 3, 4, &v, &g_arg, &g_extr, g_err, sizeof(g_err)));
+        check_true("2log extr flag", g_extr == 1);
+        check_near("2log extr x", v, -3.0, 1e-9);
+        check_arabic_safe("2log extr ar err", g_err);
+
+        clear_in(); set_in(0, "2"); set_in(1, "1"); set_in(2, "3"); set_in(3, "4");
+        mth_solve_ui_lang(TOOL_LOG_EQ, g_inputs, 3, 1, 0, 0, &g_out);
+        check_true("2log ui extr en", !g_out.ok && strcmp(g_out.err_ar, "Extraneous root (arg<=0): No sol") == 0);
+
+        /* 24f. #14 Quadratic-denominator rational discontinuity (RAT2) */
+        check_true("rat2 auto ok", mth_solve_disc_rat_quad(0, 0, 1, 0, -4, 1, -1, -2, &g_drq, g_err, sizeof(g_err)));
+        check_true("rat2 auto 2roots", g_drq.root_count == 2);
+        check_near("rat2 r0", g_drq.roots[0], -1.0, 1e-9);
+        check_true("rat2 r0 inf", g_drq.type[0] == 2 && !g_drq.has_limit[0]);
+        check_near("rat2 r1", g_drq.roots[1], 2.0, 1e-9);
+        check_true("rat2 r1 hole", g_drq.type[1] == 1 && g_drq.has_limit[1]);
+        check_near("rat2 r1 lim", g_drq.limit_val[1], 4.0 / 3.0, 1e-9);
+
+        /* Double denom root (x-1)/(x-1)^2 -> Infinite, NOT removable */
+        check_true("rat2 dbl inf ok", mth_solve_disc_rat_quad(0, 0, 0, 1, -1, 1, -2, 1, &g_drq, g_err, sizeof(g_err)));
+        check_true("rat2 dbl inf type", g_drq.root_count == 1 && g_drq.type[0] == 2);
+
+        /* Double denom root (2x^2-4x+2)/(x^2-2x+1) -> Removable, lim = 2 */
+        check_true("rat2 dbl hole ok", mth_solve_disc_rat_quad(0, 0, 2, -4, 2, 1, -2, 1, &g_drq, g_err, sizeof(g_err)));
+        check_true("rat2 dbl hole type", g_drq.root_count == 1 && g_drq.type[0] == 1);
+        check_near("rat2 dbl hole lim", g_drq.limit_val[0], 2.0, 1e-9);
+
+        /* No real denom roots (x+1)/(x^2+1) -> Continuous everywhere */
+        check_true("rat2 cont all ok", mth_solve_disc_rat_quad(0, 0, 0, 1, 1, 1, 0, 1, &g_drq, g_err, sizeof(g_err)));
+        check_true("rat2 cont all 0", g_drq.root_count == 0);
+
+        /* 24g. #2 zero-polynomial polish, #4 Mode 9 compact label, & specific EN errors */
+        check_true("poly zero ok", mth_solve_poly(0, 0, 0, 0, 2, 0, 0, &g_poly, g_err, sizeof(g_err)));
+        check_true("poly zero sym3", g_poly.sym_type == 3);
+
+        clear_in(); set_in(0, "-2"); set_in(1, "5");
+        mth_solve_ui_lang(TOOL_INTERVAL, g_inputs, 9, 1, 0, 1, &g_out);
+        check_str("int9 compact ar", g_out.lines_right[2], "الصفة");
+        mth_solve_ui_lang(TOOL_INTERVAL, g_inputs, 9, 1, 0, 0, &g_out);
+        check_str("int9 compact en", g_out.lines_right[2], "Set");
+
+        clear_in(); set_in(0, "2"); set_in(1, "-5");
+        mth_solve_ui_lang(TOOL_LOG, g_inputs, 0, 1, 0, 0, &g_out);
+        check_str("en err log", g_out.err_ar, "Undefined (log domain error)");
+        clear_in(); set_in(0, "0"); set_in(1, "2"); set_in(2, "1");
+        mth_solve_ui_lang(TOOL_QUAD, g_inputs, 0, 1, 0, 0, &g_out);
+        check_str("en err quad", g_out.err_ar, "Error: leading coeff a != 0");
+        clear_in(); set_in(0, "1"); set_in(1, "0"); set_in(2, "2");
+        mth_solve_ui_lang(TOOL_TRIG_EQ, g_inputs, TEQ_SIN, 1, 0, 0, &g_out);
+        check_str("en err teq", g_out.err_ar, "No solution");
     }
 
     printf("test_solvers summary: %d passed, %d failed\n", g_pass, g_fail);

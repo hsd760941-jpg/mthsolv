@@ -70,8 +70,8 @@ static uint16_t next_math_glyph(const char **ps)
     const unsigned char *p = (const unsigned char *)(*ps);
     unsigned char c0 = p[0];
 
-    /* 2-byte UTF-8: deg (C2 B0), sup2 (C2 B2), sup3 (C2 B3), theta (CE B8) */
-    if (c0 == 0xC2 && (p[1] == 0xB0 || p[1] == 0xB2 || p[1] == 0xB3)) {
+    /* 2-byte UTF-8: deg (C2 B0), plusminus (C2 B1), sup2 (C2 B2), sup3 (C2 B3), theta (CE B8) */
+    if (c0 == 0xC2 && (p[1] == 0xB0 || p[1] == 0xB1 || p[1] == 0xB2 || p[1] == 0xB3)) {
         *ps += 2;
         return (uint16_t)p[1];
     }
@@ -103,14 +103,30 @@ static uint16_t next_math_glyph(const char **ps)
     return (uint16_t)c0;
 }
 
+int r_draw_ascii_clipped(int x, int y, int x_max, const char *s, uint16_t color)
+{
+    if (!s) return x;
+    while (*s) {
+        if (*s == '\x01' || *s == '\x02') { s++; continue; }
+        uint16_t cp = next_math_glyph(&s);
+        int gw = font_ar_get(cp)->width;
+        if (x + gw > x_max) break;
+        x += r_draw_glyph(x, y, cp, color, 0, DHEIGHT);
+    }
+    return x;
+}
+
 int r_draw_ascii_hl(int x, int y, const char *s, uint16_t base_color, uint16_t hl_color)
 {
     if (!s) return x;
     uint16_t col = base_color;
+    int x_max = SCREEN_W - 8;
     while (*s) {
         if (*s == '\x01') { col = hl_color; s++; continue; }
         if (*s == '\x02') { col = base_color; s++; continue; }
         uint16_t cp = next_math_glyph(&s);
+        int gw = font_ar_get(cp)->width;
+        if (x + gw > x_max) break;
         x += r_draw_glyph(x, y, cp, col, 0, DHEIGHT);
     }
     return x;
@@ -122,6 +138,7 @@ int r_draw_ascii_hl_pill(int x, int y, const char *s,
 {
     if (!s) return x;
     int hl = 0;
+    int x_max = SCREEN_W - 8;
     while (*s) {
         if (*s == '\x01') { hl = 1; s++; continue; }
         if (*s == '\x02') { hl = 0; s++; continue; }
@@ -131,12 +148,14 @@ int r_draw_ascii_hl_pill(int x, int y, const char *s,
             while (*scan && *scan != '\x02') {
                 if (*scan == '\x01') { scan++; continue; }
                 uint16_t cp = next_math_glyph(&scan);
-                span_w += font_ar_get(cp)->width;
+                int gw = font_ar_get(cp)->width;
+                if (x + span_w + gw > x_max) break;
+                span_w += gw;
             }
             if (span_w > 0) {
                 int px0 = (x > 7) ? (x - 1) : x;
                 int px1 = x + span_w;
-                if (px1 > SCREEN_W - 8) px1 = SCREEN_W - 8;
+                if (px1 > x_max) px1 = x_max;
                 if (px0 <= px1) {
                     drect(px0, y + 1, px1, y + 15, pill_bg);
                     drect(px0, y + 14, px1, y + 14, underline_color);
@@ -145,10 +164,14 @@ int r_draw_ascii_hl_pill(int x, int y, const char *s,
             while (*s && *s != '\x02') {
                 if (*s == '\x01') { s++; continue; }
                 uint16_t cp = next_math_glyph(&s);
+                int gw = font_ar_get(cp)->width;
+                if (x + gw > x_max) return x;
                 x += r_draw_glyph(x, y, cp, hl_color, 0, DHEIGHT);
             }
         } else {
             uint16_t cp = next_math_glyph(&s);
+            int gw = font_ar_get(cp)->width;
+            if (x + gw > x_max) break;
             x += r_draw_glyph(x, y, cp, base_color, 0, DHEIGHT);
         }
     }

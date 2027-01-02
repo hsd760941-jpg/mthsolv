@@ -15,6 +15,9 @@ void r_draw_text_box(int x_left, int x_right, int y, const char *utf8, size_t le
 /* Draw pure-LTR math/ASCII string (supports <=,>=,!=,^2,^3 and UTF-8 math glyphs). */
 int r_draw_ascii(int x, int y, const char *s, uint16_t color);
 
+/* Draw pure-LTR math/ASCII string clipped strictly before x_max. */
+int r_draw_ascii_clipped(int x, int y, int x_max, const char *s, uint16_t color);
+
 /* Draw pure-LTR math/ASCII string with \x01 (hl_color) / \x02 (base_color) spans. */
 int r_draw_ascii_hl(int x, int y, const char *s, uint16_t base_color, uint16_t hl_color);
 
