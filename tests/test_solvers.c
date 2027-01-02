@@ -18,6 +18,14 @@ static Trig6Res     g_trig;
 static TrigEqRes    g_teq;
 static ParabolaRes  g_par;
 
+static InvZeroRes   g_iz;
+static InvRatRes    g_ir;
+static InvRootRes   g_irt;
+static DiscRatRes   g_drr;
+static char         g_f_int[56];
+static char         g_f_ineq[56];
+static char         g_f_set[56];
+
 static void check_near(const char *name, double got, double exp_v, double tol)
 {
     if (isfinite(got) && fabs(got - exp_v) <= tol) g_pass++;
@@ -370,22 +378,21 @@ int main(void)
 
     /* 16. Inverse & Zero (a>0 and a<0) */
     {
-        InvZeroRes iz;
-        check_true("iz pos ok", mth_solve_inv_zero(2, -3, &iz, g_err, sizeof(g_err)));
-        check_str("iz pos eq", iz.inv_eq, "f^-1(x) = (x + 3) / 2");
-        check_str("iz pos zero", iz.zero_str, "x = 3/2 (1.5)");
-        check_str("iz pos rat", iz.rat_dom, "R - {3/2}");
-        check_str("iz pos root", iz.root_dom, "[3/2, inf)");
-        check_str("iz pos droot", iz.den_root_dom, "(3/2, inf)");
+        check_true("iz pos ok", mth_solve_inv_zero(2, -3, &g_iz, g_err, sizeof(g_err)));
+        check_str("iz pos eq", g_iz.inv_eq, "f^-1(x) = (x + 3) / 2");
+        check_str("iz pos zero", g_iz.zero_str, "x = 3/2 (1.5)");
+        check_str("iz pos rat", g_iz.rat_dom, "R - {3/2}");
+        check_str("iz pos root", g_iz.root_dom, "[3/2, inf)");
+        check_str("iz pos droot", g_iz.den_root_dom, "(3/2, inf)");
 
-        check_true("iz neg ok", mth_solve_inv_zero(-2, 6, &iz, g_err, sizeof(g_err)));
-        check_str("iz neg eq", iz.inv_eq, "f^-1(x) = (x - 6) / (-2)");
-        check_str("iz neg zero", iz.zero_str, "x = 3");
-        check_str("iz neg rat", iz.rat_dom, "R - {3}");
-        check_str("iz neg root", iz.root_dom, "(-inf, 3]");
-        check_str("iz neg droot", iz.den_root_dom, "(-inf, 3)");
+        check_true("iz neg ok", mth_solve_inv_zero(-2, 6, &g_iz, g_err, sizeof(g_err)));
+        check_str("iz neg eq", g_iz.inv_eq, "f^-1(x) = (x - 6) / (-2)");
+        check_str("iz neg zero", g_iz.zero_str, "x = 3");
+        check_str("iz neg rat", g_iz.rat_dom, "R - {3}");
+        check_str("iz neg root", g_iz.root_dom, "(-inf, 3]");
+        check_str("iz neg droot", g_iz.den_root_dom, "(-inf, 3)");
 
-        check_true("iz a=0 guard", !mth_solve_inv_zero(0, 5, &iz, g_err, sizeof(g_err)));
+        check_true("iz a=0 guard", !mth_solve_inv_zero(0, 5, &g_iz, g_err, sizeof(g_err)));
     }
 
     /* 17. Eval, Mult & Comp: f(x)=x^2+2x+1, g(x)=3x-2, x0=2 */
@@ -403,15 +410,14 @@ int main(void)
 
     /* 18. New F4 modes verification */
     {
-        char f_int[56], f_ineq[56], f_set[56];
         /* #4 modes 11, 12, 14 */
-        check_true("int11+", mth_solve_interval_all(11, 1, -3, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
-        check_str("int11+ str", f_int, "(3, inf)");
-        check_str("int11+ ineq", f_ineq, "x > 3");
-        check_true("int12", mth_solve_interval_all(12, 2, -6, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
-        check_str("int12 str", f_int, "R - {3}");
-        check_true("int14", mth_solve_interval_all(14, 0, 0, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
-        check_str("int14 str", f_int, "(-inf, inf)");
+        check_true("int11+", mth_solve_interval_all(11, 1, -3, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
+        check_str("int11+ str", g_f_int, "(3, inf)");
+        check_str("int11+ ineq", g_f_ineq, "x > 3");
+        check_true("int12", mth_solve_interval_all(12, 2, -6, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
+        check_str("int12 str", g_f_int, "R - {3}");
+        check_true("int14", mth_solve_interval_all(14, 0, 0, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
+        check_str("int14 str", g_f_int, "(-inf, inf)");
 
         /* #4 mode 13: rational quadratic 1/(x^2 - 4) */
         clear_in(); set_in(0, "1"); set_in(1, "0"); set_in(2, "-4");
@@ -438,40 +444,36 @@ int main(void)
         check_near("parH std fx", g_par.fx, 7.0, 1e-9);
 
         /* #14 rational discontinuity (removable 0/0, infinite c/0, continuous) */
-        DiscRatRes drr;
-        check_true("disc rat hole", mth_solve_disc_rat(2, 1, 0, -4, 1, -2, &drr, g_err, sizeof(g_err)));
-        check_true("disc rat hole type", drr.type == 1 && drr.has_limit);
-        check_near("disc rat hole lim", drr.limit_val, 4.0, 1e-9);
-        check_true("disc rat inf", mth_solve_disc_rat(2, 0, 1, 1, 1, -2, &drr, g_err, sizeof(g_err)));
-        check_true("disc rat inf type", drr.type == 2 && !drr.has_limit);
-        check_true("disc rat cont", mth_solve_disc_rat(1, 1, 0, -4, 1, -2, &drr, g_err, sizeof(g_err)));
-        check_true("disc rat cont type", drr.type == 0);
+        check_true("disc rat hole", mth_solve_disc_rat(2, 1, 0, -4, 1, -2, &g_drr, g_err, sizeof(g_err)));
+        check_true("disc rat hole type", g_drr.type == 1 && g_drr.has_limit);
+        check_near("disc rat hole lim", g_drr.limit_val, 4.0, 1e-9);
+        check_true("disc rat inf", mth_solve_disc_rat(2, 0, 1, 1, 1, -2, &g_drr, g_err, sizeof(g_err)));
+        check_true("disc rat inf type", g_drr.type == 2 && !g_drr.has_limit);
+        check_true("disc rat cont", mth_solve_disc_rat(1, 1, 0, -4, 1, -2, &g_drr, g_err, sizeof(g_err)));
+        check_true("disc rat cont type", g_drr.type == 0);
 
         /* #16 rational & root inverses */
-        InvRatRes irr;
-        check_true("inv rat ok", mth_solve_inv_rat(2, 1, 1, -3, &irr, g_err, sizeof(g_err)));
-        check_str("inv rat eq", irr.inv_eq, "(3x + 1)/(x - 2)");
-        check_str("inv rat dom", irr.dom_str, "R - {3}");
-        check_str("inv rat rng", irr.rng_str, "R - {2}");
-        check_str("inv rat zero", irr.zero_str, "x = -1/2");
+        check_true("inv rat ok", mth_solve_inv_rat(2, 1, 1, -3, &g_ir, g_err, sizeof(g_err)));
+        check_str("inv rat eq", g_ir.inv_eq, "(3x + 1)/(x - 2)");
+        check_str("inv rat dom", g_ir.dom_str, "R - {3}");
+        check_str("inv rat rng", g_ir.rng_str, "R - {2}");
+        check_str("inv rat zero", g_ir.zero_str, "x = -1/2");
 
-        InvRootRes irrt;
-        check_true("inv root ok", mth_solve_inv_root(1, -2, 3, &irrt, g_err, sizeof(g_err)));
-        check_str("inv root eq", irrt.inv_eq, "(x - 3)^2 + 2");
-        check_str("inv root cond", irrt.cond_str, "x >= 3");
-        check_str("inv root dom", irrt.dom_str, "[2, inf)");
-        check_str("inv root zero", irrt.zero_str, "None");
+        check_true("inv root ok", mth_solve_inv_root(1, -2, 3, &g_irt, g_err, sizeof(g_err)));
+        check_str("inv root eq", g_irt.inv_eq, "(x - 3)^2 + 2");
+        check_str("inv root cond", g_irt.cond_str, "x >= 3");
+        check_str("inv root dom", g_irt.dom_str, "[2, inf)");
+        check_str("inv root zero", g_irt.zero_str, "None");
     }
 
     /* 19. Pure-LTR direction checks: negative fraction, interval, inequality, coords */
     {
         mth_format_exact_trig(-0.75, g_buf, sizeof(g_buf));
         check_str("ltr neg frac", g_buf, "-3/4");
-        char f_int[56], f_ineq[56], f_set[56];
-        check_true("ltr intv", mth_solve_interval_all(7, -3, 5, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
-        check_str("ltr intv str", f_int, "[-3, 5)");
-        check_true("ltr ineq", mth_solve_interval_all(2, -2, 0, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
-        check_str("ltr ineq str", f_ineq, "x > -2");
+        check_true("ltr intv", mth_solve_interval_all(7, -3, 5, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
+        check_str("ltr intv str", g_f_int, "[-3, 5)");
+        check_true("ltr ineq", mth_solve_interval_all(2, -2, 0, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
+        check_str("ltr ineq str", g_f_ineq, "x > -2");
         clear_in(); set_in(0, "-2"); set_in(1, "5"); set_in(2, "8");
         mth_solve_ui_lang(TOOL_PARAB_V, g_inputs, 0, 1, 0, 1, &g_out);
         check_str("ltr coord str", g_out.lines_left[1], "V=(-2, 5)");
