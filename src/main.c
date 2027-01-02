@@ -289,6 +289,9 @@ static int is_utf8_non_ascii(const char *s)
 
 static int solver_var_count(void)
 {
+    if (g_active_tool == TOOL_SECANT) {
+        return (g_mode_sel == 1) ? 6 : 4;
+    }
     if (g_active_tool == TOOL_INTERVAL) {
         if (g_mode_sel == 13) return 3;
         if (g_mode_sel == 14) return 0;
@@ -323,6 +326,10 @@ static int focus_to_input_idx(void)
 
 static const char *solver_var_sym(int idx)
 {
+    if (g_active_tool == TOOL_SECANT && g_mode_sel == 1) {
+        static const char * const syms[6] = { "a", "b", "c", "d", "x1", "x2" };
+        return syms[idx];
+    }
     if (g_active_tool == TOOL_LOG_EQ && g_mode_sel >= 1) {
         return (idx == 0) ? "b" : "x";
     }
@@ -448,13 +455,15 @@ static void draw_input_field(int x0, int y0, int x1, int y1,
         disp = def_hint;
         vcol = COL_TEXT_DIM;
     } else {
-        disp = "?";
-        vcol = focused ? COL_GOLD : COL_TEXT_DIM;
+        disp = "";
+        vcol = COL_TEXT;
     }
-    r_draw_ascii(lw + 4, y0 + 1, disp, vcol);
+    if (disp[0] != '\0') {
+        r_draw_ascii(lw + 4, y0 + 1, disp, vcol);
+    }
 
     if (focused) {
-        int cur_x = lw + 4 + r_measure_ascii(disp) + 1;
+        int cur_x = lw + 4 + ((disp[0] != '\0') ? r_measure_ascii(disp) : 0) + 1;
         if (cur_x < x1 - 3) {
             drect(cur_x, y0 + 3, cur_x + 1, y1 - 3, COL_GOLD);
         }
@@ -685,9 +694,9 @@ static void draw_solver_screen(void)
         draw_echo_strip(81);
         res_top = 99;
     } else {
-        if (g_active_tool == TOOL_LOG_EQ || g_active_tool == TOOL_PARAB_V ||
-            g_active_tool == TOOL_PARAB_H || g_active_tool == TOOL_DISC ||
-            g_active_tool == TOOL_INV_ZERO) {
+        if (g_active_tool == TOOL_SECANT || g_active_tool == TOOL_LOG_EQ ||
+            g_active_tool == TOOL_PARAB_V || g_active_tool == TOOL_PARAB_H ||
+            g_active_tool == TOOL_DISC || g_active_tool == TOOL_INV_ZERO) {
             f4_label = "Mode";
         }
 
@@ -699,7 +708,21 @@ static void draw_solver_screen(void)
         r_draw_ascii(10, 39, dsym, COL_CYAN);
         r_draw_text_box(42, SCREEN_W - 10, 39, dtxt, strlen(dtxt), COL_TEXT, 39, 55, dir);
 
-        if (vcnt >= 5) {
+        if (g_active_tool == TOOL_DISC && g_mode_sel == 0) {
+            /* Grouped piecewise discontinuity layout:
+               Row 1: x0 (test point) | P1/P2 formula reference
+               Row 2: a1 | b1 (Branch 1)
+               Row 3: a2 | b2 (Branch 2) */
+            int mid = SCREEN_W / 2;
+            draw_input_field(6, 57, mid - 2, 74, "x0=", g_inputs[0], NULL, (g_focus_var == 0));
+            r_draw_ascii(mid + 6, 58, "P1=a1x+b1 | P2=a2x+b2", COL_CYAN);
+            draw_input_field(6, 75, mid - 2, 92, "a1=", g_inputs[1], "0", (g_focus_var == 1));
+            draw_input_field(mid + 2, 75, SCREEN_W - 7, 92, "b1=", g_inputs[2], "0", (g_focus_var == 2));
+            draw_input_field(6, 93, mid - 2, 110, "a2=", g_inputs[3], "0", (g_focus_var == 3));
+            draw_input_field(mid + 2, 93, SCREEN_W - 7, 110, "b2=", g_inputs[4], "0", (g_focus_var == 4));
+            draw_echo_strip(112);
+            res_top = 130;
+        } else if (vcnt >= 5) {
             /* 3x2 compact grid (inputs y = 57..110, echo 112..128, res 130..203) */
             int mid = SCREEN_W / 2;
             for (int i = 0; i < vcnt; i++) {
@@ -711,8 +734,11 @@ static void draw_solver_screen(void)
                 int y1 = y0 + 17;
                 copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(i));
                 cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
+                const char *defh = (g_active_tool == TOOL_SECANT && g_mode_sel == 1)
+                    ? ((i < 4) ? "0" : NULL)
+                    : t->vars[i].def_hint;
                 draw_input_field(x0, y0, x1, y1, g_tmp_buf, g_inputs[i],
-                                 t->vars[i].def_hint, (g_focus_var == i));
+                                 defh, (g_focus_var == i));
             }
             draw_echo_strip(112);
             res_top = 130;
@@ -913,7 +939,9 @@ static void render_current(void)
 
 static void cycle_f4_mode(int dir)
 {
-    if (g_active_tool == TOOL_INTERVAL) {
+    if (g_active_tool == TOOL_SECANT) {
+        g_mode_sel = (g_mode_sel + dir + 2) % 2;
+    } else if (g_active_tool == TOOL_INTERVAL) {
         g_mode_sel = ((g_mode_sel - 1) + dir + 14) % 14 + 1;
     } else if (g_active_tool == TOOL_LOG_EQ) {
         g_mode_sel = (g_mode_sel + dir + 3) % 3;

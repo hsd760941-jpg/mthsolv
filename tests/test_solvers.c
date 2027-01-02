@@ -97,8 +97,15 @@ int main(void)
         for (int j = 0; j < t->var_count; j++) {
             check_arabic_safe("var label_ar", t->vars[j].label_ar);
             check_arabic_safe("var desc_ar", mth_get_var_desc(i, 0, j, 1));
+            const char *en_d = mth_get_var_desc(i, 0, j, 0);
+            check_true("var desc_en non-empty", en_d && en_d[0] != '\0');
+            check_true("var desc_en != sym", strcmp(en_d, t->vars[j].sym) != 0);
         }
         check_true("gold example", mth_get_example(i, 0)[0] == 'E');
+        /* Zero '?' placeholders in echo lines when inputs are empty */
+        clear_in();
+        mth_build_echo(i, g_inputs, (i == TOOL_INTERVAL) ? 1 : 0, 1, g_buf, sizeof(g_buf));
+        check_true("echo no qmark", strchr(g_buf, '?') == NULL);
     }
 
     /* 0b. Fraction & decimal parsing in parse_double */
@@ -124,6 +131,21 @@ int main(void)
     format_double(v, g_buf, sizeof(g_buf));
     check_str("secant fmt", g_buf, "4");
     check_true("secant div0", !mth_solve_secant(2, 5, 2, 9, &v, g_err, sizeof(g_err)));
+
+    /* 1b. Secant Mode 2: f(x) = 3x^2 - 8x + 2 on [4, 8] -> f(4)=18, f(8)=130, m=28 */
+    clear_in(); set_in(0, "0"); set_in(1, "3"); set_in(2, "-8"); set_in(3, "2");
+    set_in(4, "4"); set_in(5, "8");
+    mth_solve_ui_lang(TOOL_SECANT, g_inputs, 1, 1, 0, 1, &g_out);
+    check_true("secant m2 ok", g_out.ok && g_out.line_count == 3);
+    check_str("secant m2 fx1", g_out.lines_left[0], "f(x1) = 18");
+    check_str("secant m2 fx2", g_out.lines_left[1], "f(x2) = 130");
+    check_str("secant m2 m",   g_out.lines_left[2], "m = 28");
+    check_arabic_safe("secant m2 ar0", g_out.lines_right[0]);
+    check_arabic_safe("secant m2 ar1", g_out.lines_right[1]);
+    check_arabic_safe("secant m2 ar2", g_out.lines_right[2]);
+    set_in(5, "4");
+    mth_solve_ui_lang(TOOL_SECANT, g_inputs, 1, 1, 0, 0, &g_out);
+    check_true("secant m2 div0", !g_out.ok);
 
     /* 2. Polynomial: eval + symmetry + y-intercept + optional x2 */
     check_true("poly odd ok", mth_solve_poly(1, 0, 3, 0, 0, 1, 1, &g_poly, g_err, sizeof(g_err)));

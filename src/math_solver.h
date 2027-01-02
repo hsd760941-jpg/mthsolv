@@ -44,6 +44,7 @@ enum {
 typedef struct {
     const char *sym;
     const char *label_ar;
+    const char *label_en;
     const char *def_hint; /* NULL if required, else e.g. "0", "1", "opt" */
 } MathVarDef;
 

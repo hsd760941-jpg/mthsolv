@@ -14,10 +14,10 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "m = (y2 - y1) / (x2 - x1)",
         4,
         {
-            { "x1", "إحداثي السين للنقطة الأولى", NULL },
-            { "y1", "إحداثي الصاد للنقطة الأولى", NULL },
-            { "x2", "إحداثي السين للنقطة الثانية", NULL },
-            { "y2", "إحداثي الصاد للنقطة الثانية", NULL }
+            { "x1", "إحداثي السين للنقطة الأولى", "First point X",  NULL },
+            { "y1", "إحداثي الصاد للنقطة الأولى", "First point Y",  NULL },
+            { "x2", "إحداثي السين للنقطة الثانية", "Second point X", NULL },
+            { "y2", "إحداثي الصاد للنقطة الثانية", "Second point Y", NULL }
         }
     },
     {
@@ -26,12 +26,12 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "f(x) = a*x^3 + b*x^2 + c*x + d",
         6,
         {
-            { "a",  "معامل الحد التكعيبي", "0"   },
-            { "b",  "معامل الحد التربيعي", "0"   },
-            { "c",  "معامل الحد الخطي",    "0"   },
-            { "d",  "الحد الثابت",         "0"   },
-            { "x1", "قيمة المتغير الأولى", NULL  },
-            { "x2", "قيمة المتغير الثانية اختياري", "opt" }
+            { "a",  "معامل الحد التكعيبي", "Cubic coeff a",      "0"   },
+            { "b",  "معامل الحد التربيعي", "Quadratic coeff b",  "0"   },
+            { "c",  "معامل الحد الخطي",    "Linear coeff c",     "0"   },
+            { "d",  "الحد الثابت",         "Constant term d",    "0"   },
+            { "x1", "قيمة المتغير الأولى", "First value x1",     NULL  },
+            { "x2", "قيمة المتغير الثانية اختياري", "Second value (opt)", "opt" }
         }
     },
     {
@@ -40,9 +40,9 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "a*x^2 + b*x + c = 0   (a != 0)",
         3,
         {
-            { "a", "معامل الحد التربيعي", NULL },
-            { "b", "معامل الحد الخطي",    "0"  },
-            { "c", "الحد الثابت",         "0"  }
+            { "a", "معامل الحد التربيعي", "Quadratic coeff a", NULL },
+            { "b", "معامل الحد الخطي",    "Linear coeff b",    "0"  },
+            { "c", "الحد الثابت",         "Constant term c",   "0"  }
         }
     },
     {
@@ -51,9 +51,9 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "Intervals (1..9) & Domains (10..14)",
         3,
         {
-            { "a", "الطرف الأول أو المعامل", NULL  },
-            { "b", "الطرف الثاني أو الثابت", "opt" },
-            { "c", "الحد الثابت للمقام التربيعي", "opt" }
+            { "a", "الطرف الأول أو المعامل", "Endpoint or coeff a", NULL  },
+            { "b", "الطرف الثاني أو الثابت", "Endpoint or const b", "opt" },
+            { "c", "الحد الثابت للمقام التربيعي", "Denom constant c", "opt" }
         }
     },
     {
@@ -62,10 +62,10 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "A = P * (1 + r/n)^(n*t)",
         4,
         {
-            { "P", "رأس المال الابتدائي",           NULL },
-            { "r", "معدل الفائدة السنوي",           NULL },
-            { "n", "عدد مرات الإضافة في السنة",     NULL },
-            { "t", "الزمن بعدد السنوات",            NULL }
+            { "P", "رأس المال الابتدائي",           "Principal amount",    NULL },
+            { "r", "معدل الفائدة السنوي",           "Annual rate (% or dec)", NULL },
+            { "n", "عدد مرات الإضافة في السنة",     "Compounds per year",  NULL },
+            { "t", "الزمن بعدد السنوات",            "Time in years",       NULL }
         }
     },
     {
@@ -74,8 +74,8 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "y = log_a(x) = log(x) / log(a)",
         2,
         {
-            { "a", "أساس اللوغاريتم الموجب", NULL },
-            { "x", "العدد داخل اللوغاريتم",  NULL }
+            { "a", "أساس اللوغاريتم الموجب", "Log base (a>0, a!=1)", NULL },
+            { "x", "العدد داخل اللوغاريتم",  "Argument (x>0)",       NULL }
         }
     },
     {
@@ -84,12 +84,12 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "a^(p*x + q) = b^(r*x + s)",
         6,
         {
-            { "a", "أساس الطرف الأيسر",   NULL },
-            { "p", "معامل المجهول الأيسر", "1" },
-            { "q", "ثابت الأس الأيسر",     "0" },
-            { "b", "أساس الطرف الأيمن",   NULL },
-            { "r", "معامل المجهول الأيمن", "0" },
-            { "s", "ثابت الأس الأيمن",     "1" }
+            { "a", "أساس الطرف الأيسر",   "Left base a",       NULL },
+            { "p", "معامل المجهول الأيسر", "Left x coeff p",   "1" },
+            { "q", "ثابت الأس الأيسر",     "Left constant q",  "0" },
+            { "b", "أساس الطرف الأيمن",   "Right base b",      NULL },
+            { "r", "معامل المجهول الأيمن", "Right x coeff r",  "0" },
+            { "s", "ثابت الأس الأيمن",     "Right constant s", "1" }
         }
     },
     {
@@ -98,10 +98,10 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "log_b(a*x + c) = k",
         4,
         {
-            { "b", "أساس اللوغاريتم",       NULL },
-            { "a", "معامل المجهول",         "1"  },
-            { "c", "الحد الثابت بالداخل",   "0"  },
-            { "k", "قيمة الطرف الأيمن",     NULL }
+            { "b", "أساس اللوغاريتم",       "Log base b",        NULL },
+            { "a", "معامل المجهول",         "Inner x coeff a",   "1"  },
+            { "c", "الحد الثابت بالداخل",   "Inner constant c",  "0"  },
+            { "k", "قيمة الطرف الأيمن",     "Right-hand value k",NULL }
         }
     },
     {
@@ -110,7 +110,7 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "sin/cos/tan/csc/sec/cot + 2t",
         1,
         {
-            { "v", "قيمة النسبة المثلثية المعطاة", NULL }
+            { "v", "قيمة النسبة المثلثية المعطاة", "Given trig ratio value", NULL }
         }
     },
     {
@@ -119,9 +119,9 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "a * f(t) + b = c   (0 <= t < 360)",
         3,
         {
-            { "a", "معامل الدالة المثلثية", "1" },
-            { "b", "الحد الثابت المضاف",    "0" },
-            { "c", "قيمة الطرف الأيمن",     "0" }
+            { "a", "معامل الدالة المثلثية", "Trig coefficient a", "1" },
+            { "b", "الحد الثابت المضاف",    "Added constant b",   "0" },
+            { "c", "قيمة الطرف الأيمن",     "Right-hand value c", "0" }
         }
     },
     {
@@ -130,9 +130,9 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "(x - h)^2 = 4c(y - k)",
         3,
         {
-            { "h",  "إحداثي السين للرأس", "0"  },
-            { "k",  "إحداثي الصاد للرأس", "0"  },
-            { "4c", "طول الوتر مع الإشارة", NULL }
+            { "h",  "إحداثي السين للرأس", "Vertex X coord h",   "0"  },
+            { "k",  "إحداثي الصاد للرأس", "Vertex Y coord k",   "0"  },
+            { "4c", "طول الوتر مع الإشارة", "Signed latus 4c",  NULL }
         }
     },
     {
@@ -141,9 +141,9 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "(y - k)^2 = 4c(x - h)",
         3,
         {
-            { "h",  "إحداثي السين للرأس", "0"  },
-            { "k",  "إحداثي الصاد للرأس", "0"  },
-            { "4c", "طول الوتر مع الإشارة", NULL }
+            { "h",  "إحداثي السين للرأس", "Vertex X coord h",   "0"  },
+            { "k",  "إحداثي الصاد للرأس", "Vertex Y coord k",   "0"  },
+            { "4c", "طول الوتر مع الإشارة", "Signed latus 4c",  NULL }
         }
     },
     {
@@ -152,10 +152,10 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "Vertex (h, k) & Focus (fx, fy)",
         4,
         {
-            { "h",  "إحداثي السين للرأس",   NULL },
-            { "k",  "إحداثي الصاد للرأس",   NULL },
-            { "fx", "إحداثي السين للبؤرة",  NULL },
-            { "fy", "إحداثي الصاد للبؤرة",  NULL }
+            { "h",  "إحداثي السين للرأس",   "Vertex X coord h",  NULL },
+            { "k",  "إحداثي الصاد للرأس",   "Vertex Y coord k",  NULL },
+            { "fx", "إحداثي السين للبؤرة",  "Focus X coord fx",  NULL },
+            { "fy", "إحداثي الصاد للبؤرة",  "Focus Y coord fy",  NULL }
         }
     },
     {
@@ -164,12 +164,12 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "Piecewise or Rational at x0",
         6,
         {
-            { "x0", "النقطة المختبرة",        NULL },
-            { "a1", "معامل الفرع الأول",      "0"  },
-            { "b1", "ثابت الفرع الأول",       "0"  },
-            { "a2", "معامل الفرع الثاني",     "0"  },
-            { "b2", "ثابت الفرع الثاني",      "0"  },
-            { "b",  "ثابت المقام الكسري",     "0"  }
+            { "x0", "نقطة الاختبار",          "Test point x0",     NULL },
+            { "a1", "معامل السين للفرع الأول", "Branch 1 slope",   "0"  },
+            { "b1", "ثابت الفرع الأول",       "Branch 1 constant", "0"  },
+            { "a2", "معامل السين للفرع الثاني", "Branch 2 slope",  "0"  },
+            { "b2", "ثابت الفرع الثاني",      "Branch 2 constant", "0"  },
+            { "b",  "ثابت المقام الكسري",     "Denom constant b",  "0"  }
         }
     },
     {
@@ -178,12 +178,12 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "a5*x^5+a4*x^4+...+a1*x+a0",
         6,
         {
-            { "a5", "معامل القوة الخامسة", "0" },
-            { "a4", "معامل القوة الرابعة", "0" },
-            { "a3", "معامل القوة الثالثة", "0" },
-            { "a2", "معامل القوة الثانية", "0" },
-            { "a1", "معامل القوة الأولى",  "0" },
-            { "a0", "الحد الثابت والمقطع", "0" }
+            { "a5", "معامل القوة الخامسة", "Coeff of x^5",       "0" },
+            { "a4", "معامل القوة الرابعة", "Coeff of x^4",       "0" },
+            { "a3", "معامل القوة الثالثة", "Coeff of x^3",       "0" },
+            { "a2", "معامل القوة الثانية", "Coeff of x^2",       "0" },
+            { "a1", "معامل القوة الأولى",  "Coeff of x",         "0" },
+            { "a0", "الحد الثابت والمقطع", "Constant / y-int",   "0" }
         }
     },
     {
@@ -192,10 +192,10 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "Linear / Rational / Root Inverse",
         4,
         {
-            { "a", "معامل المتغير بالبسط",  NULL },
-            { "b", "الحد الثابت بالبسط",    "0"  },
-            { "c", "معامل المقام أو الخارج", "0" },
-            { "d", "الحد الثابت بالمقام",   "0"  }
+            { "a", "معامل المتغير بالبسط",  "Variable coeff a",  NULL },
+            { "b", "الحد الثابت بالبسط",    "Constant term b",   "0"  },
+            { "c", "معامل المقام أو الخارج", "Denom/outer coeff c", "0" },
+            { "d", "الحد الثابت بالمقام",   "Denom constant d",  "0"  }
         }
     },
     {
@@ -204,12 +204,12 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "f=ax^2+bx+c | g=mx+n | c",
         6,
         {
-            { "a", "معامل الحد التربيعي للدالة الأولى", "0" },
-            { "b", "معامل الحد الخطي للدالة الأولى",    "0" },
-            { "c", "الحد الثابت للدالة الأولى",         "0" },
-            { "m", "معامل المتغير للدالة الثانية",      "0" },
-            { "n", "الحد الثابت للدالة الثانية",        "0" },
-            { "x", "قيمة التعويض المطلوبة",             "0" }
+            { "a", "معامل الحد التربيعي للدالة الأولى", "f(x) x^2 coeff a",  "0" },
+            { "b", "معامل الحد الخطي للدالة الأولى",    "f(x) x coeff b",    "0" },
+            { "c", "الحد الثابت للدالة الأولى",         "f(x) constant c",   "0" },
+            { "m", "معامل المتغير للدالة الثانية",      "g(x) slope m",      "0" },
+            { "n", "الحد الثابت للدالة الثانية",        "g(x) constant n",   "0" },
+            { "x", "قيمة التعويض المطلوبة",             "Eval point c",      "0" }
         }
     }
 };
@@ -504,6 +504,9 @@ const char *mth_interval_mode_desc(int mode)
 
 const char *mth_get_mode_tag(int tool_id, int mode_sel)
 {
+    if (tool_id == TOOL_SECANT) {
+        return (mode_sel == 1) ? "FX" : "2PTS";
+    }
     if (tool_id == TOOL_INTERVAL) {
         if (mode_sel <= 9)  return "INTV";
         if (mode_sel == 10) return "ROOT";
@@ -537,7 +540,10 @@ const char *mth_get_mode_tag(int tool_id, int mode_sel)
 const char *mth_get_example(int tool_id, int mode_sel)
 {
     switch (tool_id) {
-    case TOOL_SECANT:   return "Ex: (0, 0) & (1, 4) -> m = 4";
+    case TOOL_SECANT:
+        return (mode_sel == 1)
+            ? "Ex: 3x^2-8x+2 on [4,8] -> m = 28"
+            : "Ex: (0, 0) & (1, 4) -> m = 4";
     case TOOL_POLY:     return "Ex: f(x)=x^3+3x, x1=0, x2=1 -> m=4";
     case TOOL_QUAD:     return "Ex: x^2-5x+6=0 -> x=3,2  V=(2.5,-0.25)";
     case TOOL_INTERVAL:
@@ -582,6 +588,16 @@ const char *mth_get_example(int tool_id, int mode_sel)
 /* Explicit unabbreviated variable description (pure Arabic when is_ar=1) */
 const char *mth_get_var_desc(int tool_id, int mode_sel, int var_idx, int is_ar)
 {
+    if (tool_id == TOOL_SECANT && mode_sel == 1) {
+        switch (var_idx) {
+        case 0: return is_ar ? "معامل الحد التكعيبي" : "Cubic coeff a";
+        case 1: return is_ar ? "معامل الحد التربيعي" : "Quadratic coeff b";
+        case 2: return is_ar ? "معامل الحد الخطي"    : "Linear coeff c";
+        case 3: return is_ar ? "الحد الثابت"         : "Constant term d";
+        case 4: return is_ar ? "بداية الفترة"        : "Interval start x1";
+        default:return is_ar ? "نهاية الفترة"        : "Interval end x2";
+        }
+    }
     if (tool_id == TOOL_INTERVAL) {
         if (mode_sel == 13) {
             if (var_idx == 0) return is_ar ? "معامل الحد التربيعي بالمقام" : "Quadratic coeff a";
@@ -635,8 +651,7 @@ const char *mth_get_var_desc(int tool_id, int mode_sel, int var_idx, int is_ar)
 
     const MathToolDef *t = mth_get_tool(tool_id);
     if (var_idx < 0 || var_idx >= t->var_count) return "";
-    if (is_ar) return t->vars[var_idx].label_ar;
-    return t->vars[var_idx].sym;
+    return is_ar ? t->vars[var_idx].label_ar : t->vars[var_idx].label_en;
 }
 
 static const char *echo_val(const char *s, const char *def)
@@ -652,84 +667,94 @@ void mth_build_echo(int tool_id, const char inputs[MTH_MAX_VARS][18],
     out[0] = '\0';
     switch (tool_id) {
     case TOOL_SECANT:
-        set_str(out, out_sz, "("); append_str(out, out_sz, echo_val(inputs[0], "?"));
-        append_str(out, out_sz, ","); append_str(out, out_sz, echo_val(inputs[1], "?"));
-        append_str(out, out_sz, ") -> ("); append_str(out, out_sz, echo_val(inputs[2], "?"));
-        append_str(out, out_sz, ","); append_str(out, out_sz, echo_val(inputs[3], "?"));
-        append_str(out, out_sz, ")");
+        if (mode_sel == 1) {
+            set_str(out, out_sz, echo_val(inputs[0], "0")); append_str(out, out_sz, "x^3+");
+            append_str(out, out_sz, echo_val(inputs[1], "0")); append_str(out, out_sz, "x^2+");
+            append_str(out, out_sz, echo_val(inputs[2], "0")); append_str(out, out_sz, "x+");
+            append_str(out, out_sz, echo_val(inputs[3], "0"));
+            append_str(out, out_sz, " on ["); append_str(out, out_sz, echo_val(inputs[4], "_"));
+            append_str(out, out_sz, ","); append_str(out, out_sz, echo_val(inputs[5], "_"));
+            append_str(out, out_sz, "]");
+        } else {
+            set_str(out, out_sz, "("); append_str(out, out_sz, echo_val(inputs[0], "_"));
+            append_str(out, out_sz, ","); append_str(out, out_sz, echo_val(inputs[1], "_"));
+            append_str(out, out_sz, ") -> ("); append_str(out, out_sz, echo_val(inputs[2], "_"));
+            append_str(out, out_sz, ","); append_str(out, out_sz, echo_val(inputs[3], "_"));
+            append_str(out, out_sz, ")");
+        }
         break;
     case TOOL_POLY:
         set_str(out, out_sz, echo_val(inputs[0], "0")); append_str(out, out_sz, "x^3+");
         append_str(out, out_sz, echo_val(inputs[1], "0")); append_str(out, out_sz, "x^2+");
         append_str(out, out_sz, echo_val(inputs[2], "0")); append_str(out, out_sz, "x+");
         append_str(out, out_sz, echo_val(inputs[3], "0"));
-        append_str(out, out_sz, "  x1="); append_str(out, out_sz, echo_val(inputs[4], "?"));
+        append_str(out, out_sz, "  x1="); append_str(out, out_sz, echo_val(inputs[4], "_"));
         break;
     case TOOL_QUAD:
-        set_str(out, out_sz, "In: "); append_str(out, out_sz, echo_val(inputs[0], "?"));
+        set_str(out, out_sz, "In: "); append_str(out, out_sz, echo_val(inputs[0], "_"));
         append_str(out, out_sz, "x^2 + "); append_str(out, out_sz, echo_val(inputs[1], "0"));
         append_str(out, out_sz, "x + "); append_str(out, out_sz, echo_val(inputs[2], "0"));
         append_str(out, out_sz, " = 0");
         break;
     case TOOL_INTERVAL:
         if (mode_sel == 10) {
-            set_str(out, out_sz, "In: sqrt("); append_str(out, out_sz, echo_val(inputs[0], "?"));
+            set_str(out, out_sz, "In: sqrt("); append_str(out, out_sz, echo_val(inputs[0], "_"));
             append_str(out, out_sz, "x + "); append_str(out, out_sz, echo_val(inputs[1], "0"));
             append_str(out, out_sz, ")");
         } else if (mode_sel == 11) {
-            set_str(out, out_sz, "In: 1/sqrt("); append_str(out, out_sz, echo_val(inputs[0], "?"));
+            set_str(out, out_sz, "In: 1/sqrt("); append_str(out, out_sz, echo_val(inputs[0], "_"));
             append_str(out, out_sz, "x + "); append_str(out, out_sz, echo_val(inputs[1], "0"));
             append_str(out, out_sz, ")");
         } else if (mode_sel == 12) {
-            set_str(out, out_sz, "In: 1/("); append_str(out, out_sz, echo_val(inputs[0], "?"));
+            set_str(out, out_sz, "In: 1/("); append_str(out, out_sz, echo_val(inputs[0], "_"));
             append_str(out, out_sz, "x + "); append_str(out, out_sz, echo_val(inputs[1], "0"));
             append_str(out, out_sz, ")");
         } else if (mode_sel == 13) {
-            set_str(out, out_sz, "1/("); append_str(out, out_sz, echo_val(inputs[0], "?"));
+            set_str(out, out_sz, "1/("); append_str(out, out_sz, echo_val(inputs[0], "_"));
             append_str(out, out_sz, "x^2+"); append_str(out, out_sz, echo_val(inputs[1], "0"));
             append_str(out, out_sz, "x+"); append_str(out, out_sz, echo_val(inputs[2], "0"));
             append_str(out, out_sz, ")");
         } else if (mode_sel == 14) {
             set_str(out, out_sz, "In: Polynomial -> all real R");
         } else {
-            set_str(out, out_sz, "In: a="); append_str(out, out_sz, echo_val(inputs[0], "?"));
+            set_str(out, out_sz, "In: a="); append_str(out, out_sz, echo_val(inputs[0], "_"));
             if (mode_sel >= 5) {
-                append_str(out, out_sz, "  b="); append_str(out, out_sz, echo_val(inputs[1], "?"));
+                append_str(out, out_sz, "  b="); append_str(out, out_sz, echo_val(inputs[1], "_"));
             }
         }
         break;
     case TOOL_COMPOUND:
-        set_str(out, out_sz, "P="); append_str(out, out_sz, echo_val(inputs[0], "?"));
-        append_str(out, out_sz, " r="); append_str(out, out_sz, echo_val(inputs[1], "?"));
-        append_str(out, out_sz, " n="); append_str(out, out_sz, echo_val(inputs[2], "?"));
-        append_str(out, out_sz, " t="); append_str(out, out_sz, echo_val(inputs[3], "?"));
+        set_str(out, out_sz, "P="); append_str(out, out_sz, echo_val(inputs[0], "_"));
+        append_str(out, out_sz, " r="); append_str(out, out_sz, echo_val(inputs[1], "_"));
+        append_str(out, out_sz, " n="); append_str(out, out_sz, echo_val(inputs[2], "_"));
+        append_str(out, out_sz, " t="); append_str(out, out_sz, echo_val(inputs[3], "_"));
         break;
     case TOOL_LOG:
-        set_str(out, out_sz, "In: log_"); append_str(out, out_sz, echo_val(inputs[0], "?"));
-        append_str(out, out_sz, "("); append_str(out, out_sz, echo_val(inputs[1], "?"));
+        set_str(out, out_sz, "In: log_"); append_str(out, out_sz, echo_val(inputs[0], "_"));
+        append_str(out, out_sz, "("); append_str(out, out_sz, echo_val(inputs[1], "_"));
         append_str(out, out_sz, ")");
         break;
     case TOOL_EXP_GEN:
-        set_str(out, out_sz, echo_val(inputs[0], "?")); append_str(out, out_sz, "^(");
+        set_str(out, out_sz, echo_val(inputs[0], "_")); append_str(out, out_sz, "^(");
         append_str(out, out_sz, echo_val(inputs[1], "1")); append_str(out, out_sz, "x+");
         append_str(out, out_sz, echo_val(inputs[2], "0")); append_str(out, out_sz, ")=");
-        append_str(out, out_sz, echo_val(inputs[3], "?")); append_str(out, out_sz, "^(");
+        append_str(out, out_sz, echo_val(inputs[3], "_")); append_str(out, out_sz, "^(");
         append_str(out, out_sz, echo_val(inputs[4], "0")); append_str(out, out_sz, "x+");
         append_str(out, out_sz, echo_val(inputs[5], "1")); append_str(out, out_sz, ")");
         break;
     case TOOL_LOG_EQ:
         if (mode_sel == 0) {
-            set_str(out, out_sz, "log_"); append_str(out, out_sz, echo_val(inputs[0], "?"));
+            set_str(out, out_sz, "log_"); append_str(out, out_sz, echo_val(inputs[0], "_"));
             append_str(out, out_sz, "("); append_str(out, out_sz, echo_val(inputs[1], "1"));
             append_str(out, out_sz, "x+"); append_str(out, out_sz, echo_val(inputs[2], "0"));
-            append_str(out, out_sz, ")="); append_str(out, out_sz, echo_val(inputs[3], "?"));
+            append_str(out, out_sz, ")="); append_str(out, out_sz, echo_val(inputs[3], "_"));
         } else if (mode_sel == 1) {
-            set_str(out, out_sz, "In: log_"); append_str(out, out_sz, echo_val(inputs[0], "?"));
-            append_str(out, out_sz, "("); append_str(out, out_sz, echo_val(inputs[1], "?"));
+            set_str(out, out_sz, "In: log_"); append_str(out, out_sz, echo_val(inputs[0], "_"));
+            append_str(out, out_sz, "("); append_str(out, out_sz, echo_val(inputs[1], "_"));
             append_str(out, out_sz, ")");
         } else {
-            set_str(out, out_sz, "log("); append_str(out, out_sz, echo_val(inputs[1], "?"));
-            append_str(out, out_sz, ") / log("); append_str(out, out_sz, echo_val(inputs[0], "?"));
+            set_str(out, out_sz, "log("); append_str(out, out_sz, echo_val(inputs[1], "_"));
+            append_str(out, out_sz, ") / log("); append_str(out, out_sz, echo_val(inputs[0], "_"));
             append_str(out, out_sz, ")");
         }
         break;
@@ -742,12 +767,12 @@ void mth_build_echo(int tool_id, const char inputs[MTH_MAX_VARS][18],
     case TOOL_PARAB_V:
         if (mode_sel == 1) {
             set_str(out, out_sz, "(x+"); append_str(out, out_sz, echo_val(inputs[0], "0"));
-            append_str(out, out_sz, ")^2="); append_str(out, out_sz, echo_val(inputs[1], "?"));
+            append_str(out, out_sz, ")^2="); append_str(out, out_sz, echo_val(inputs[1], "_"));
             append_str(out, out_sz, "(y+"); append_str(out, out_sz, echo_val(inputs[2], "0"));
             append_str(out, out_sz, ")");
         } else {
             set_str(out, out_sz, "(x-"); append_str(out, out_sz, echo_val(inputs[0], "0"));
-            append_str(out, out_sz, ")^2="); append_str(out, out_sz, echo_val(inputs[2], "?"));
+            append_str(out, out_sz, ")^2="); append_str(out, out_sz, echo_val(inputs[2], "_"));
             append_str(out, out_sz, "(y-"); append_str(out, out_sz, echo_val(inputs[1], "0"));
             append_str(out, out_sz, ")");
         }
@@ -755,21 +780,21 @@ void mth_build_echo(int tool_id, const char inputs[MTH_MAX_VARS][18],
     case TOOL_PARAB_H:
         if (mode_sel == 1) {
             set_str(out, out_sz, "(y+"); append_str(out, out_sz, echo_val(inputs[0], "0"));
-            append_str(out, out_sz, ")^2="); append_str(out, out_sz, echo_val(inputs[1], "?"));
+            append_str(out, out_sz, ")^2="); append_str(out, out_sz, echo_val(inputs[1], "_"));
             append_str(out, out_sz, "(x+"); append_str(out, out_sz, echo_val(inputs[2], "0"));
             append_str(out, out_sz, ")");
         } else {
             set_str(out, out_sz, "(y-"); append_str(out, out_sz, echo_val(inputs[1], "0"));
-            append_str(out, out_sz, ")^2="); append_str(out, out_sz, echo_val(inputs[2], "?"));
+            append_str(out, out_sz, ")^2="); append_str(out, out_sz, echo_val(inputs[2], "_"));
             append_str(out, out_sz, "(x-"); append_str(out, out_sz, echo_val(inputs[0], "0"));
             append_str(out, out_sz, ")");
         }
         break;
     case TOOL_PARAB_REV:
-        set_str(out, out_sz, "V=("); append_str(out, out_sz, echo_val(inputs[0], "?"));
-        append_str(out, out_sz, ","); append_str(out, out_sz, echo_val(inputs[1], "?"));
-        append_str(out, out_sz, ")  F=("); append_str(out, out_sz, echo_val(inputs[2], "?"));
-        append_str(out, out_sz, ","); append_str(out, out_sz, echo_val(inputs[3], "?"));
+        set_str(out, out_sz, "V=("); append_str(out, out_sz, echo_val(inputs[0], "_"));
+        append_str(out, out_sz, ","); append_str(out, out_sz, echo_val(inputs[1], "_"));
+        append_str(out, out_sz, ")  F=("); append_str(out, out_sz, echo_val(inputs[2], "_"));
+        append_str(out, out_sz, ","); append_str(out, out_sz, echo_val(inputs[3], "_"));
         append_str(out, out_sz, ")");
         break;
     case TOOL_DISC:
@@ -779,9 +804,9 @@ void mth_build_echo(int tool_id, const char inputs[MTH_MAX_VARS][18],
             append_str(out, out_sz, "x+"); append_str(out, out_sz, echo_val(inputs[3], "0"));
             append_str(out, out_sz, ")/("); append_str(out, out_sz, echo_val(inputs[4], "0"));
             append_str(out, out_sz, "x+"); append_str(out, out_sz, echo_val(inputs[5], "0"));
-            append_str(out, out_sz, ") @"); append_str(out, out_sz, echo_val(inputs[0], "?"));
+            append_str(out, out_sz, ") @"); append_str(out, out_sz, echo_val(inputs[0], "_"));
         } else {
-            set_str(out, out_sz, "x0="); append_str(out, out_sz, echo_val(inputs[0], "?"));
+            set_str(out, out_sz, "x0="); append_str(out, out_sz, echo_val(inputs[0], "_"));
             append_str(out, out_sz, "  P1="); append_str(out, out_sz, echo_val(inputs[1], "0"));
             append_str(out, out_sz, "x+"); append_str(out, out_sz, echo_val(inputs[2], "0"));
             append_str(out, out_sz, "  P2="); append_str(out, out_sz, echo_val(inputs[3], "0"));
@@ -798,17 +823,17 @@ void mth_build_echo(int tool_id, const char inputs[MTH_MAX_VARS][18],
         break;
     case TOOL_INV_ZERO:
         if (mode_sel == 1) {
-            set_str(out, out_sz, "In: ("); append_str(out, out_sz, echo_val(inputs[0], "?"));
+            set_str(out, out_sz, "In: ("); append_str(out, out_sz, echo_val(inputs[0], "_"));
             append_str(out, out_sz, "x+"); append_str(out, out_sz, echo_val(inputs[1], "0"));
             append_str(out, out_sz, ")/("); append_str(out, out_sz, echo_val(inputs[2], "0"));
             append_str(out, out_sz, "x+"); append_str(out, out_sz, echo_val(inputs[3], "0"));
             append_str(out, out_sz, ")");
         } else if (mode_sel == 2) {
-            set_str(out, out_sz, "In: sqrt("); append_str(out, out_sz, echo_val(inputs[0], "?"));
+            set_str(out, out_sz, "In: sqrt("); append_str(out, out_sz, echo_val(inputs[0], "_"));
             append_str(out, out_sz, "x+"); append_str(out, out_sz, echo_val(inputs[1], "0"));
             append_str(out, out_sz, ")+"); append_str(out, out_sz, echo_val(inputs[2], "0"));
         } else {
-            set_str(out, out_sz, "In: f(x) = "); append_str(out, out_sz, echo_val(inputs[0], "?"));
+            set_str(out, out_sz, "In: f(x) = "); append_str(out, out_sz, echo_val(inputs[0], "_"));
             append_str(out, out_sz, "x + "); append_str(out, out_sz, echo_val(inputs[1], "0"));
         }
         break;
@@ -1863,6 +1888,36 @@ void mth_solve_ui_lang(int tool_id, const char inputs[MTH_MAX_VARS][18],
     clear_out(out);
 
     if (tool_id == TOOL_SECANT) {
+        if (mode_sel == 1) {
+            for (int i = 0; i < 4; i++) {
+                if (!parse_opt(inputs[i], 0.0, &g_vals_buf[i])) {
+                    set_str(out->err_ar, sizeof(out->err_ar), "صيغة رقم غير صالحة");
+                    return;
+                }
+            }
+            if (!parse_req(inputs[4], &g_vals_buf[4]) ||
+                !parse_req(inputs[5], &g_vals_buf[5])) {
+                set_str(out->err_ar, sizeof(out->err_ar), "أدخل بداية ونهاية الفترة");
+                return;
+            }
+            if (!mth_solve_poly(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2], g_vals_buf[3],
+                                g_vals_buf[4], 1, g_vals_buf[5],
+                                &g_poly_res, out->err_ar, sizeof(out->err_ar))) return;
+            if (!g_poly_res.has_msec) {
+                set_str(out->err_ar, sizeof(out->err_ar), "خطأ رياضي المقام يساوي صفرا");
+                return;
+            }
+            out->ok = 1;
+            out->two_col = 2;
+            out->line_count = 3;
+            fmt_kv(out->lines_left[0], 56, "f(x1) = ", g_poly_res.fx1, "");
+            set_str(out->lines_right[0], 56, is_ar ? "القيمة الأولى" : "f(x1)");
+            fmt_kv(out->lines_left[1], 56, "f(x2) = ", g_poly_res.fx2, "");
+            set_str(out->lines_right[1], 56, is_ar ? "القيمة الثانية" : "f(x2)");
+            fmt_kv(out->lines_left[2], 56, "m = ", g_poly_res.m_sec, "");
+            set_str(out->lines_right[2], 56, is_ar ? "متوسط معدل التغير" : "Avg Rate");
+            return;
+        }
         for (int i = 0; i < 4; i++) {
             if (!parse_req(inputs[i], &g_vals_buf[i])) {
                 set_str(out->err_ar, sizeof(out->err_ar), "أدخل إحداثيات النقطتين كاملة");
