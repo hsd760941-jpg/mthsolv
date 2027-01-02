@@ -49,8 +49,9 @@ static int ts_match_lit(const char *lit)
 
 static int ts_peek_theta(const char *p)
 {
-    if (p[0] == 'x' || p[0] == 't') return 1;
     if ((unsigned char)p[0] == 0xCE && (unsigned char)p[1] == 0xB8) return 2;
+    if (p[0] == 'x') return 1;
+    if (p[0] == 't' && strncmp(p, "tan", 3) != 0) return 1;
     return 0;
 }
 
@@ -166,32 +167,30 @@ static double ts_parse_primary(void)
         }
     } else if ((*ts_p >= '0' && *ts_p <= '9') || *ts_p == '.') {
         val = ts_parse_number();
+    } else if (ts_peek_trig(ts_p) > 0) {
+        int fn = ts_peek_trig(ts_p);
+        ts_p += 3;
+        int sq = ts_consume_sup2();
+        ts_skip_ws();
+        if (*ts_p != '(') {
+            ts_err = 1;
+        } else {
+            ts_p++;
+            double arg = ts_parse_expr();
+            ts_skip_ws();
+            if (ts_err == 0 && *ts_p == ')') {
+                ts_p++;
+                val = ts_eval_trig(fn, arg);
+                if (ts_err == 0 && sq) val = val * val;
+            } else if (ts_err == 0) {
+                ts_err = 1;
+            }
+        }
     } else if (ts_peek_theta(ts_p) > 0) {
         ts_p += ts_peek_theta(ts_p);
         val = ts_deg;
     } else {
-        int fn = ts_peek_trig(ts_p);
-        if (fn > 0) {
-            ts_p += 3;
-            int sq = ts_consume_sup2();
-            ts_skip_ws();
-            if (*ts_p != '(') {
-                ts_err = 1;
-            } else {
-                ts_p++;
-                double arg = ts_parse_expr();
-                ts_skip_ws();
-                if (ts_err == 0 && *ts_p == ')') {
-                    ts_p++;
-                    val = ts_eval_trig(fn, arg);
-                    if (ts_err == 0 && sq) val = val * val;
-                } else if (ts_err == 0) {
-                    ts_err = 1;
-                }
-            }
-        } else {
-            ts_err = 1;
-        }
+        ts_err = 1;
     }
 
     ts_depth--;

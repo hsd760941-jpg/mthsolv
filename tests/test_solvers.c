@@ -1043,7 +1043,7 @@ int main(void)
         check_true("poly pow echo no 0x", strstr(g_buf, "0x^") == NULL && strstr(g_buf, "+0x") == NULL);
         clear_in();
         mth_build_echo(TOOL_POLY, g_inputs, 1, 1, g_buf, sizeof(g_buf));
-        check_true("poly pow echo all-zero", strstr(g_buf, "f(x)=0") != NULL || strcmp(g_buf, "0") == 0);
+        check_true("poly pow echo all-zero", strncmp(g_buf, "0 ", 2) == 0 || strcmp(g_buf, "0") == 0);
         mth_build_echo(TOOL_EVENODD, g_inputs, 1, 1, g_buf, sizeof(g_buf));
         check_true("eo pow echo no 0x", strstr(g_buf, "0x^") == NULL);
 

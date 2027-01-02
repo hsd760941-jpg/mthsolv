@@ -1006,9 +1006,9 @@ const char *mth_get_example_hl(int tool_id, int mode_sel, int focus_var)
         break;
     case TOOL_TRIG6:
         if (mode_sel == TRIG_ANG) {
-            if (focus_var == 0) return "Ex: \xCE\xB8=" "\x01" "105\xC2\xB0" "\x02" " -> sin=(\xE2\x88\x9A(6)+\xE2\x88\x9A(2))/4";
+            if (focus_var == 0) return "Ex: \xCE\xB8=" "\x01" "105\xC2\xB0" "\x02" " -> sin=(\xE2\x88\x9A" "6+\xE2\x88\x9A" "2)/4";
         } else {
-            if (focus_var == 0) return "Ex: sin=" "\x01" "4/5" "\x02" ", 0<\xCE\xB8<90 -> cos2t=-7/25";
+            if (focus_var == 0) return "Ex: sin=" "\x01" "4/5" "\x02" ", 0<\xCE\xB8<90 -> cos2\xCE\xB8=-7/25";
         }
         break;
     case TOOL_TRIG_EQ:
