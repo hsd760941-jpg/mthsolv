@@ -28,6 +28,9 @@ static int g_solver_top = 0;
 static int g_active_tool = 0;
 static int g_focus_var = 0;
 static int g_mode_sel = 0;
+static int g_mode_picker_open = 0;
+static int g_mode_picker_sel  = 0;
+static int g_mode_picker_top  = 0;
 static int g_quad = 1;
 static int g_trig_exact = 0;
 static char g_inputs[MTH_MAX_VARS][MAX_INPUT_LEN];
@@ -107,10 +110,30 @@ static void open_tool(int tool_id)
     g_active_tool = tool_id;
     g_quad = 1;
     g_trig_exact = 0;
+    g_mode_picker_open = 0;
+    g_mode_picker_sel = 0;
+    g_mode_picker_top = 0;
     if (tool_id == TOOL_INTERVAL) g_mode_sel = 1;
     else g_mode_sel = 0;
     clear_inputs();
     g_screen = SCREEN_SOLVER;
+}
+
+static void open_mode_picker(void)
+{
+    int cnt = mth_get_mode_count(g_active_tool);
+    if (cnt < 2) return;
+    int cur_idx = 0;
+    for (int i = 0; i < cnt; i++) {
+        const MathModeItem *it = mth_get_mode_item(g_active_tool, i);
+        if (it && it->mode_val == g_mode_sel) {
+            cur_idx = i;
+            break;
+        }
+    }
+    g_mode_picker_sel = cur_idx;
+    g_mode_picker_top = (cur_idx >= 7) ? (cur_idx - 3) : 0;
+    g_mode_picker_open = 1;
 }
 
 static void input_push_char(int idx, char ch)
@@ -753,6 +776,115 @@ static void draw_result_box(int top_y)
     }
 }
 
+static void draw_mode_picker_overlay(void)
+{
+    int cnt = mth_get_mode_count(g_active_tool);
+    if (cnt < 2) return;
+    int ar = app_is_arabic();
+    int vis = (cnt < 7) ? cnt : 7;
+    int max_top = cnt - vis;
+    if (max_top < 0) max_top = 0;
+    if (g_mode_picker_sel < 0) g_mode_picker_sel = 0;
+    if (g_mode_picker_sel >= cnt) g_mode_picker_sel = cnt - 1;
+    if (g_mode_picker_sel < g_mode_picker_top) g_mode_picker_top = g_mode_picker_sel;
+    if (g_mode_picker_sel >= g_mode_picker_top + vis) g_mode_picker_top = g_mode_picker_sel - vis + 1;
+    if (g_mode_picker_top < 0) g_mode_picker_top = 0;
+    if (g_mode_picker_top > max_top) g_mode_picker_top = max_top;
+
+    int x0 = 8;
+    int x1 = SCREEN_W - 9;
+    int row_h = 18;
+    int hdr_h = 20;
+    int ftr_h = 16;
+    int box_h = hdr_h + vis * row_h + ftr_h + 6;
+    int y0 = 20 + (184 - box_h) / 2;
+    if (y0 < 20) y0 = 20;
+    int y1 = y0 + box_h;
+
+    /* Outer dark-mode popup frame */
+    r_draw_box(x0, y0, x1, y1, COL_BG, COL_GOLD);
+    drect(x0 + 1, y0 + 1, x1 - 1, y0 + hdr_h, COL_HDR_TEAL);
+    drect(x0 + 1, y0 + hdr_h, x1 - 1, y0 + hdr_h, COL_HDR_BORDER);
+
+    /* Header: pure-LTR count left, pure Arabic/EN title right */
+    copy_small(g_tmp_buf, sizeof(g_tmp_buf), "Mode ");
+    append_int_ascii(g_tmp_buf, sizeof(g_tmp_buf), g_mode_picker_sel + 1);
+    cat_small(g_tmp_buf, sizeof(g_tmp_buf), "/");
+    append_int_ascii(g_tmp_buf, sizeof(g_tmp_buf), cnt);
+    int lw = r_draw_ascii(x0 + 8, y0 + 2, g_tmp_buf, COL_GOLD);
+    const char *htitle = ar ? "اختر النمط" : "Select Mode";
+    r_draw_text_box(lw + 8, x1 - 8, y0 + 2, htitle, strlen(htitle),
+                    COL_TEXT, y0 + 1, y0 + hdr_h, ar ? 2 : 1);
+
+    /* Mode rows */
+    int list_y0 = y0 + hdr_h + 3;
+    int has_sb = (max_top > 0);
+    int rx_max = has_sb ? (x1 - 10) : (x1 - 6);
+    int desc_x0 = has_sb ? 222 : 226;
+
+    for (int r = 0; r < vis; r++) {
+        int idx = g_mode_picker_top + r;
+        if (idx >= cnt) break;
+        const MathModeItem *it = mth_get_mode_item(g_active_tool, idx);
+        if (!it) continue;
+        int ry0 = list_y0 + r * row_h;
+        int ry1 = ry0 + row_h - 1;
+        int sel = (idx == g_mode_picker_sel);
+        int cur = (it->mode_val == g_mode_sel);
+
+        if (sel) {
+            drect(x0 + 3, ry0, rx_max, ry1, COL_SEL_GREEN);
+            drect(x0 + 3, ry0 + 1, x0 + 5, ry1 - 1, COL_GOLD);
+        } else if (cur) {
+            drect(x0 + 3, ry0, rx_max, ry1, COL_CARD_BG);
+        }
+
+        /* Left: numbered pure-LTR math formula */
+        copy_small(g_tmp_buf, sizeof(g_tmp_buf), "");
+        append_int_ascii(g_tmp_buf, sizeof(g_tmp_buf), idx + 1);
+        cat_small(g_tmp_buf, sizeof(g_tmp_buf), ". ");
+        int nx = r_draw_ascii_clipped(x0 + 8, ry0 + 1, desc_x0 - 4, g_tmp_buf,
+                                      (sel || cur) ? COL_GOLD : COL_CYAN);
+        r_draw_ascii_clipped(nx, ry0 + 1, desc_x0 - 4, it->formula,
+                             sel ? COL_RES_TEXT : COL_TEXT);
+
+        /* Right: pure Arabic RTL or concise EN description */
+        if (ar) {
+            r_draw_text_box(desc_x0, rx_max - 2, ry0 + 1,
+                            it->desc_ar, strlen(it->desc_ar),
+                            sel ? COL_GOLD : COL_TEXT_DIM, ry0, ry1 + 1, 2);
+        } else {
+            int dw = r_measure_ascii(it->desc_en);
+            int dx = rx_max - 2 - dw;
+            if (dx < desc_x0) dx = desc_x0;
+            r_draw_ascii_clipped(dx, ry0 + 1, rx_max - 2, it->desc_en,
+                                 sel ? COL_GOLD : COL_TEXT_DIM);
+        }
+    }
+
+    /* Scrollbar for long mode lists (e.g. #4's 14 modes) */
+    if (has_sb) {
+        int sb_x = x1 - 6;
+        int sb_h = vis * row_h;
+        drect(sb_x, list_y0, sb_x + 2, list_y0 + sb_h - 1, COL_CARD_BORDER);
+        int th_h = (sb_h * vis) / cnt;
+        if (th_h < 14) th_h = 14;
+        if (th_h > sb_h) th_h = sb_h;
+        int th_y = list_y0 + (g_mode_picker_top * (sb_h - th_h)) / max_top;
+        drect(sb_x, th_y, sb_x + 2, th_y + th_h - 1, COL_GOLD);
+    }
+
+    /* Footer hint strip */
+    int fy0 = y1 - ftr_h;
+    drect(x0 + 1, fy0, x1 - 1, y1 - 1, COL_BG_BAR);
+    drect(x0 + 1, fy0, x1 - 1, fy0, COL_BORDER);
+    const char *fhint = has_sb
+        ? "UP/DN:Sel  L/R:Page  EXE:OK  EXIT:Back"
+        : "UP/DN:Select   EXE:OK   EXIT:Cancel";
+    int fw = r_measure_ascii(fhint);
+    r_draw_ascii(x0 + (x1 - x0 + 1 - fw) / 2, fy0 + 1, fhint, COL_TEXT_DIM);
+}
+
 static void draw_solver_screen(void)
 {
     int ar = app_is_arabic();
@@ -1083,7 +1215,12 @@ static void draw_solver_screen(void)
     }
 
     draw_result_box(res_top);
-    r_draw_fkeybar("Clr", "(-)", "/", f4_label, "Menu", "SOLVE");
+    if (g_mode_picker_open) {
+        draw_mode_picker_overlay();
+        r_draw_fkeybar("", "", "", "Back", "", "OK");
+    } else {
+        r_draw_fkeybar("Clr", "(-)", "/", f4_label, "Menu", "SOLVE");
+    }
     dupdate();
 }
 
@@ -1266,6 +1403,47 @@ static void cycle_f4_mode(int dir)
 
 static void handle_solver_key(int k)
 {
+    if (g_mode_picker_open) {
+        int cnt = mth_get_mode_count(g_active_tool);
+        if (cnt < 2) {
+            g_mode_picker_open = 0;
+            return;
+        }
+        if (k == KEY_EXIT || k == KEY_F4) {
+            g_mode_picker_open = 0;
+            return;
+        }
+        if (k == KEY_UP) {
+            g_mode_picker_sel = (g_mode_picker_sel + cnt - 1) % cnt;
+            return;
+        }
+        if (k == KEY_DOWN) {
+            g_mode_picker_sel = (g_mode_picker_sel + 1) % cnt;
+            return;
+        }
+        if (k == KEY_LEFT) {
+            g_mode_picker_sel -= 7;
+            if (g_mode_picker_sel < 0) g_mode_picker_sel = 0;
+            return;
+        }
+        if (k == KEY_RIGHT) {
+            g_mode_picker_sel += 7;
+            if (g_mode_picker_sel >= cnt) g_mode_picker_sel = cnt - 1;
+            return;
+        }
+        if (k == KEY_EXE || k == KEY_F6) {
+            const MathModeItem *it = mth_get_mode_item(g_active_tool, g_mode_picker_sel);
+            g_mode_picker_open = 0;
+            if (it && it->mode_val != g_mode_sel) {
+                g_mode_sel = it->mode_val;
+                if (g_active_tool == TOOL_TRIG6 && g_mode_sel == TRIG_ANG) g_trig_exact = 1;
+                clear_inputs();
+            }
+            return;
+        }
+        return;
+    }
+
     int fcnt = solver_focus_count();
 
     if (k == KEY_EXIT) {
@@ -1302,7 +1480,7 @@ static void handle_solver_key(int k)
         return;
     }
     if (k == KEY_F4) {
-        cycle_f4_mode(1);
+        open_mode_picker();
         return;
     }
 
@@ -1407,6 +1585,7 @@ int main(void)
         app_clear_reset();
         g_screen = SCREEN_HOME;
         g_home_sel = 0;
+        g_mode_picker_open = 0;
         clear_inputs();
 
         for (;;) {

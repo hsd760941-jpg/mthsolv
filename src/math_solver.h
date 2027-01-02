@@ -206,7 +206,16 @@ typedef struct {
     double limit_val[2];
 } DiscRatQuadRes;
 
+typedef struct {
+    int         mode_val;
+    const char *formula;
+    const char *desc_ar;
+    const char *desc_en;
+} MathModeItem;
+
 const MathToolDef *mth_get_tool(int tool_id);
+int mth_get_mode_count(int tool_id);
+const MathModeItem *mth_get_mode_item(int tool_id, int idx);
 const char *mth_trig_name(int func_id);
 const char *mth_teq_name(int func_id);
 const char *mth_interval_mode_desc(int mode);

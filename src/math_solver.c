@@ -491,6 +491,147 @@ const MathToolDef *mth_get_tool(int tool_id)
     return &g_tools[tool_id];
 }
 
+/* Pure-.rodata F4 Mode Picker tables (pure-LTR formula left, pure-Arabic desc_ar right) */
+static const MathModeItem g_modes_secant[5] = {
+    { 0, "(x1,y1) & (x2,y2)", "معدل التغير بين نقطتين", "Two points"  },
+    { 1, "ax^3+bx^2+cx+d",    "كثيرة حدود تكعيبية",     "Cubic poly"  },
+    { 2, "a*x^p + b*x^q + c", "قوى وأسس حرة",           "Free powers" },
+    { 3, "a*sqrt(bx+c) + d",  "دالة جذرية",             "Square root" },
+    { 4, "a / (bx + c)",      "دالة كسرية",             "Rational"    }
+};
+
+static const MathModeItem g_modes_poly[2] = {
+    { 0, "ax^3+bx^2+cx+d",     "كثيرة حدود تكعيبية", "Cubic poly"  },
+    { 1, "c1x^p1+c2x^p2+...",  "قوى وأسس حرة",       "Free powers" }
+};
+
+static const MathModeItem g_modes_interval[14] = {
+    {  1, "x >= a",            "مغلقة إلى ما لا نهاية",     "Closed right"     },
+    {  2, "x > a",             "مفتوحة إلى ما لا نهاية",    "Open right"       },
+    {  3, "x <= a",            "من سالب ما لا نهاية مغلقة", "Closed left"      },
+    {  4, "x < a",             "من سالب ما لا نهاية مفتوحة","Open left"        },
+    {  5, "a <= x <= b",       "فترة مغلقة محدودة",         "Closed [a,b]"     },
+    {  6, "a < x < b",         "فترة مفتوحة محدودة",        "Open (a,b)"       },
+    {  7, "a <= x < b",        "نصف مغلقة يسارا",           "Half-open [a,b)"  },
+    {  8, "a < x <= b",        "نصف مغلقة يمينا",           "Half-open (a,b]"  },
+    {  9, "x < a OR x > b",    "اتحاد فترتين",              "Union (OR)"       },
+    { 10, "sqrt(ax + b)",      "مجال الجذر التربيعي",       "Root domain"      },
+    { 11, "1 / sqrt(ax + b)",  "مجال جذر بالمقام",          "Denom root"       },
+    { 12, "1 / (ax + b)",      "مجال دالة كسرية خطية",      "Linear rat"       },
+    { 13, "1 / (ax^2+bx+c)",   "مجال كسر مقامه تربيعي",     "Quad denom"       },
+    { 14, "Polynomial",        "مجال كثيرة الحدود",         "All real R"       }
+};
+
+static const MathModeItem g_modes_logeq[4] = {
+    { 0, "log_b(ax+c) = k",      "معادلة لوغاريتمية",  "Solve log eq" },
+    { 1, "log_b(x)",             "حساب قيمة لوغاريتم", "Eval log"     },
+    { 2, "log(x) / log(b)",      "تغيير الأساس",       "Change base"  },
+    { 3, "log(ax+c)=log(dx+e)",  "تساوي لوغاريتمين",   "Two-log eq"   }
+};
+
+static const MathModeItem g_modes_trig6[7] = {
+    { 0, "sin(\xCE\xB8) = v",            "الجيب المعطى",               "Given sin"   },
+    { 1, "cos(\xCE\xB8) = v",            "جيب التمام المعطى",          "Given cos"   },
+    { 2, "tan(\xCE\xB8) = v",            "الظل المعطى",                "Given tan"   },
+    { 3, "csc(\xCE\xB8) = v",            "قاطع التمام المعطى",         "Given csc"   },
+    { 4, "sec(\xCE\xB8) = v",            "القاطع المعطى",              "Given sec"   },
+    { 5, "cot(\xCE\xB8) = v",            "ظل التمام المعطى",           "Given cot"   },
+    { 6, "\xCE\xB8\xC2\xB0 (15\xC2\xB0 exact)", "زاوية بالدرجات وقيمة دقيقة", "Exact angle" }
+};
+
+static const MathModeItem g_modes_trigeq[6] = {
+    { 0, "a*sin(\xCE\xB8)+b = c",   "معادلة جيب خطية",        "Linear sin" },
+    { 1, "a*cos(\xCE\xB8)+b = c",   "معادلة جيب تمام خطية",   "Linear cos" },
+    { 2, "a*tan(\xCE\xB8)+b = c",   "معادلة ظل خطية",         "Linear tan" },
+    { 3, "a*sin^2+b*sin+c=0",       "معادلة جيب تربيعية",     "Quad sin"   },
+    { 4, "a*cos^2+b*cos+c=0",       "معادلة جيب تمام تربيعية","Quad cos"   },
+    { 5, "a*tan^2+b*tan+c=0",       "معادلة ظل تربيعية",      "Quad tan"   }
+};
+
+static const MathModeItem g_modes_parab_v[3] = {
+    { 0, "(x-h)^2 = 4c(y-k)", "الصورة القياسية",             "Standard form" },
+    { 1, "(x+A)^2 = M(y+B)",  "إدخال مباشر بدون عكس إشارة",  "Direct input"  },
+    { 2, "y = ax^2 + bx + c", "الصورة العامة وإكمال المربع", "General form"  }
+};
+
+static const MathModeItem g_modes_parab_h[3] = {
+    { 0, "(y-k)^2 = 4c(x-h)", "الصورة القياسية",             "Standard form" },
+    { 1, "(y+A)^2 = M(x+B)",  "إدخال مباشر بدون عكس إشارة",  "Direct input"  },
+    { 2, "x = ay^2 + by + c", "الصورة العامة وإكمال المربع", "General form"  }
+};
+
+static const MathModeItem g_modes_parab_rev[3] = {
+    { 0, "V(h,k) & F(fx,fy)", "بمعلومية الرأس والبؤرة", "Vertex & Focus" },
+    { 1, "V(h,k) & Dir y=d",  "الرأس والدليل الأفقي",   "V & Dir y=d"    },
+    { 2, "V(h,k) & Dir x=d",  "الرأس والدليل الرأسي",   "V & Dir x=d"    }
+};
+
+static const MathModeItem g_modes_disc[3] = {
+    { 0, "P1(x) | P2(x) @x0",       "متعددة التعريف وقفزي",  "Piecewise"    },
+    { 1, "(px^2+qx+r)/(ax+b)",      "كسرية مقام خطي",        "Linear denom" },
+    { 2, "(px^2+qx+r)/(ax^2+bx+c)", "كسرية مقام تربيعي",     "Quad denom"   }
+};
+
+static const MathModeItem g_modes_evenodd[2] = {
+    { 0, "a5x^5+...+a1x+a0",  "كثيرة حدود حتى الخامسة", "Poly deg 5"  },
+    { 1, "c1x^p1+c2x^p2+...", "قوى وأسس حرة",           "Free powers" }
+};
+
+static const MathModeItem g_modes_inv[4] = {
+    { 0, "f(x) = ax + b",     "دالة خطية ومجالاتها", "Linear"      },
+    { 1, "(ax+b) / (cx+d)",   "دالة كسرية",          "Rational"    },
+    { 2, "sqrt(ax + b) + c",  "دالة جذرية",          "Square root" },
+    { 3, "a*x^n + c",         "دالة قوى حرة",        "Power fn"    }
+};
+
+static const MathModeItem g_modes_comp[3] = {
+    { 0, "f:Quad, g:Lin", "الأولى تربيعية والثانية خطية", "Quad & Lin" },
+    { 1, "f:Lin, g:Quad", "الأولى خطية والثانية تربيعية", "Lin & Quad" },
+    { 2, "f:Pow, g:Lin",  "الأولى قوى والثانية خطية",     "Pow & Lin"  }
+};
+
+int mth_get_mode_count(int tool_id)
+{
+    switch (tool_id) {
+    case TOOL_SECANT:    return 5;
+    case TOOL_POLY:      return 2;
+    case TOOL_INTERVAL:  return 14;
+    case TOOL_LOG_EQ:    return 4;
+    case TOOL_TRIG6:     return 7;
+    case TOOL_TRIG_EQ:   return 6;
+    case TOOL_PARAB_V:   return 3;
+    case TOOL_PARAB_H:   return 3;
+    case TOOL_PARAB_REV: return 3;
+    case TOOL_DISC:      return 3;
+    case TOOL_EVENODD:   return 2;
+    case TOOL_INV_ZERO:  return 4;
+    case TOOL_COMP:      return 3;
+    default:             return 0;
+    }
+}
+
+const MathModeItem *mth_get_mode_item(int tool_id, int idx)
+{
+    int cnt = mth_get_mode_count(tool_id);
+    if (cnt <= 0 || idx < 0 || idx >= cnt) return NULL;
+    switch (tool_id) {
+    case TOOL_SECANT:    return &g_modes_secant[idx];
+    case TOOL_POLY:      return &g_modes_poly[idx];
+    case TOOL_INTERVAL:  return &g_modes_interval[idx];
+    case TOOL_LOG_EQ:    return &g_modes_logeq[idx];
+    case TOOL_TRIG6:     return &g_modes_trig6[idx];
+    case TOOL_TRIG_EQ:   return &g_modes_trigeq[idx];
+    case TOOL_PARAB_V:   return &g_modes_parab_v[idx];
+    case TOOL_PARAB_H:   return &g_modes_parab_h[idx];
+    case TOOL_PARAB_REV: return &g_modes_parab_rev[idx];
+    case TOOL_DISC:      return &g_modes_disc[idx];
+    case TOOL_EVENODD:   return &g_modes_evenodd[idx];
+    case TOOL_INV_ZERO:  return &g_modes_inv[idx];
+    case TOOL_COMP:      return &g_modes_comp[idx];
+    default:             return NULL;
+    }
+}
+
 const char *mth_trig_name(int func_id)
 {
     if (func_id < 0 || func_id >= 7) return g_trig_names[0];
@@ -3771,7 +3912,7 @@ static void fill_parabola_gen_out(const ParabolaRes *p, const char *eq_std,
     out->two_col = 2;
     out->line_count = 6;
     set_str(out->lines_left[0], 56, eq_std);
-    set_str(out->lines_right[0], 56, is_ar ? "القياسية" : "Std Eq");
+    set_str(out->lines_right[0], 56, is_ar ? "المعادلة القياسية" : "Std Eq");
     fill_parabola_out_off(p, is_ar, 1, out);
 }
 
@@ -4007,7 +4148,7 @@ static void solve_ui_dispatch(int tool_id, const char inputs[MTH_MAX_VARS][18],
                             &g_quad_res, out->err_ar, sizeof(out->err_ar))) return;
         out->ok = 1;
         out->two_col = 2;
-        out->line_count = 4;
+        out->line_count = 3;
         fmt_kv(out->lines_left[0], 56, "D = ", g_quad_res.disc, "");
         set_str(out->lines_right[0], 56, is_ar ? "المميز" : "Disc.");
         if (g_quad_res.real_roots == 2) {
@@ -4027,12 +4168,11 @@ static void solve_ui_dispatch(int tool_id, const char inputs[MTH_MAX_VARS][18],
             append_str(out->lines_left[1], 56, g_num2);
             append_str(out->lines_left[1], 56, "i");
         }
-        set_str(out->lines_right[1], 56, is_ar ? "الجذور" : "Roots");
+        set_str(out->lines_right[1], 56, is_ar ? "الجذور والأصفار" : "Roots & Zeros");
         fmt_pair_line(out->lines_left[2], 56, "V=", g_quad_res.xv, g_quad_res.yv);
-        set_str(out->lines_right[2], 56, is_ar ? "الرأس" : "Vertex");
-        set_str(out->lines_left[3], 56, g_quad_res.is_min ? "Minimum" : "Maximum");
-        set_str(out->lines_right[3], 56,
-                is_ar ? (g_quad_res.is_min ? "قيمة صغرى" : "قيمة عظمى") : "Extrema");
+        set_str(out->lines_right[2], 56,
+                is_ar ? (g_quad_res.is_min ? "قيمة صغرى والرأس" : "قيمة عظمى والرأس")
+                      : (g_quad_res.is_min ? "Min & Vertex" : "Max & Vertex"));
         return;
     }
 
@@ -4184,7 +4324,7 @@ static void solve_ui_dispatch(int tool_id, const char inputs[MTH_MAX_VARS][18],
         out->two_col = 2;
         out->line_count = 2;
         fmt_kv(out->lines_left[0], 56, "x = ", x, "");
-        set_str(out->lines_right[0], 56, is_ar ? "الحل" : "Solution");
+        set_str(out->lines_right[0], 56, is_ar ? "حل المعادلة" : "Solution");
         if (dsign > 0) {
             set_str(out->lines_left[1], 56, is_ar ? "" : "Ineq: Keep sign");
             set_str(out->lines_right[1], 56, is_ar ? "المتباينة نفس الإشارة" : "Sign");
@@ -4786,7 +4926,7 @@ static void solve_ui_dispatch(int tool_id, const char inputs[MTH_MAX_VARS][18],
                                    g_vals_buf[3], g_vals_buf[4], g_vals_buf[5],
                                    &g_comp_res, out->err_ar, sizeof(out->err_ar))) return;
             out->ok = 1;
-            out->two_col = 0;
+            out->two_col = 2;
             out->line_count = 3;
         } else {
             for (int i = 0; i < 6; i++) {
@@ -4804,34 +4944,39 @@ static void solve_ui_dispatch(int tool_id, const char inputs[MTH_MAX_VARS][18],
                                  &g_comp_res, out->err_ar, sizeof(out->err_ar));
             if (!ok) return;
             out->ok = 1;
-            out->two_col = 0;
+            out->two_col = 2;
             out->line_count = 4;
         }
 
         format_double(g_comp_res.fx0, g_num1, sizeof(g_num1));
         format_double(g_comp_res.gx0, g_num2, sizeof(g_num2));
         format_double(g_comp_res.prod_x0, g_num3, sizeof(g_num3));
-        set_str(out->lines_left[0], 56, "f(c)=");
+        set_str(out->lines_left[0], 56, "f=");
         append_str(out->lines_left[0], 56, g_num1);
-        append_str(out->lines_left[0], 56, " g(c)=");
+        append_str(out->lines_left[0], 56, " g=");
         append_str(out->lines_left[0], 56, g_num2);
-        append_str(out->lines_left[0], 56, " fg(c)=");
+        append_str(out->lines_left[0], 56, " fg=");
         append_str(out->lines_left[0], 56, g_num3);
+        set_str(out->lines_right[0], 56, is_ar ? "التعويض والضرب" : "Eval & Mult");
 
         format_double(g_comp_res.fgx0, g_num1, sizeof(g_num1));
         format_double(g_comp_res.gfx0, g_num2, sizeof(g_num2));
-        set_str(out->lines_left[1], 56, "[fog](c)=");
+        set_str(out->lines_left[1], 56, "fog=");
         append_str(out->lines_left[1], 56, g_num1);
-        append_str(out->lines_left[1], 56, "  [gof](c)=");
+        append_str(out->lines_left[1], 56, "  gof=");
         append_str(out->lines_left[1], 56, g_num2);
+        set_str(out->lines_right[1], 56, is_ar ? "تركيب الدوال" : "Compose");
 
         if (mode_sel == 2) {
-            set_str(out->lines_left[2], 56, "f(x)=ax^p+c  |  g(x)=mx+n");
+            set_str(out->lines_left[2], 56, "f=ax^p+c | g=mx+n");
+            set_str(out->lines_right[2], 56, is_ar ? "صيغة الدالتين" : "Functions");
         } else {
-            set_str(out->lines_left[2], 56, "(f*g)=");
+            set_str(out->lines_left[2], 56, "f*g=");
             append_str(out->lines_left[2], 56, g_comp_res.fg_str);
-            set_str(out->lines_left[3], 56, (mode_sel == 1) ? "f(g(x))=" : "g(f(x))=");
+            set_str(out->lines_right[2], 56, is_ar ? "ناتج الضرب" : "Product");
+            set_str(out->lines_left[3], 56, (mode_sel == 1) ? "f(g)=" : "g(f)=");
             append_str(out->lines_left[3], 56, g_comp_res.gf_str);
+            set_str(out->lines_right[3], 56, is_ar ? "صيغة التركيب" : "Comp. Eq");
         }
         return;
     }

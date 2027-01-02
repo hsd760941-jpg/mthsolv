@@ -948,6 +948,58 @@ int main(void)
         check_str("en err teq", g_out.err_ar, "No solution");
     }
 
+    /* 25. UI Polish: F4 Mode Picker metadata & explicit Arabic result labels (#3, #17, all modes) */
+    {
+        int multi_cnt = 0;
+        for (int tid = 0; tid < MTH_TOOL_COUNT; tid++) {
+            int mc = mth_get_mode_count(tid);
+            if (mc >= 2) {
+                multi_cnt++;
+                for (int mi = 0; mi < mc; mi++) {
+                    const MathModeItem *it = mth_get_mode_item(tid, mi);
+                    check_true("mode item non-null", it != NULL);
+                    if (it) {
+                        check_true("mode formula non-empty", it->formula && it->formula[0] != '\0');
+                        check_true("mode formula no qmark", strchr(it->formula, '?') == NULL);
+                        check_true("mode desc_en non-empty", it->desc_en && it->desc_en[0] != '\0');
+                        check_true("mode desc_ar non-empty", it->desc_ar && it->desc_ar[0] != '\0');
+                        check_arabic_safe("mode desc_ar bidi", it->desc_ar);
+                    }
+                }
+            } else {
+                check_true("single-mode tool returns 0", mc == 0);
+            }
+        }
+        check_true("13 multi-mode tools", multi_cnt == 13);
+        check_true("#4 has 14 modes", mth_get_mode_count(TOOL_INTERVAL) == 14);
+
+        /* #3 Quadratic explicit Arabic labels (a > 0 min & a < 0 max) */
+        clear_in(); set_in(0, "1"); set_in(1, "-5"); set_in(2, "6");
+        mth_solve_ui_lang(TOOL_QUAD, g_inputs, 0, 1, 0, 1, &g_out);
+        check_true("quad ui min ok", g_out.ok && g_out.two_col == 2 && g_out.line_count == 3);
+        check_str("quad ui min r0", g_out.lines_right[0], "المميز");
+        check_str("quad ui min r1", g_out.lines_right[1], "الجذور والأصفار");
+        check_str("quad ui min r2", g_out.lines_right[2], "قيمة صغرى والرأس");
+        for (int i = 0; i < 3; i++) check_arabic_safe("quad min ar", g_out.lines_right[i]);
+
+        clear_in(); set_in(0, "-1"); set_in(1, "4"); set_in(2, "-5");
+        mth_solve_ui_lang(TOOL_QUAD, g_inputs, 0, 1, 0, 1, &g_out);
+        check_true("quad ui max ok", g_out.ok && g_out.two_col == 2 && g_out.line_count == 3);
+        check_str("quad ui max r2", g_out.lines_right[2], "قيمة عظمى والرأس");
+        check_arabic_safe("quad max ar", g_out.lines_right[2]);
+
+        /* #17 Comp explicit Arabic labels (two_col == 2) */
+        clear_in(); set_in(0, "1"); set_in(1, "2"); set_in(2, "1");
+        set_in(3, "3"); set_in(4, "-2"); set_in(5, "2");
+        mth_solve_ui_lang(TOOL_COMP, g_inputs, 0, 1, 0, 1, &g_out);
+        check_true("comp ui ar ok", g_out.ok && g_out.two_col == 2 && g_out.line_count == 4);
+        check_str("comp ui ar r0", g_out.lines_right[0], "التعويض والضرب");
+        check_str("comp ui ar r1", g_out.lines_right[1], "تركيب الدوال");
+        check_str("comp ui ar r2", g_out.lines_right[2], "ناتج الضرب");
+        check_str("comp ui ar r3", g_out.lines_right[3], "صيغة التركيب");
+        for (int i = 0; i < 4; i++) check_arabic_safe("comp ar", g_out.lines_right[i]);
+    }
+
     printf("test_solvers summary: %d passed, %d failed\n", g_pass, g_fail);
     return (g_fail == 0) ? 0 : 1;
 }
