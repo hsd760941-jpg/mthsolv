@@ -560,7 +560,7 @@ const char *mth_get_example(int tool_id, int mode_sel)
         if (mode_sel == 1) return "Ex: log_2(8) = 3";
         if (mode_sel == 2) return "Ex: log_6(8) = log(8)/log(6)";
         return "Ex: log_2(3x-1)=3 -> x=3";
-    case TOOL_TRIG6:    return "Ex: sin=4/5, Q1 -> cos2t=-7/25";
+    case TOOL_TRIG6:    return "Ex: sin=4/5, 0<\xCE\xB8<90 -> cos2t=-7/25";
     case TOOL_TRIG_EQ:  return "Ex: 2*sin(t)-1=0 -> 30, 150 deg";
     case TOOL_PARAB_V:
         return (mode_sel == 1)
@@ -659,195 +659,404 @@ static const char *echo_val(const char *s, const char *def)
     return (s && s[0] != '\0') ? s : def;
 }
 
-/* Pure-LTR entered-equation echo line (drawn exclusively via r_draw_ascii) */
-void mth_build_echo(int tool_id, const char inputs[MTH_MAX_VARS][18],
-                    int mode_sel, int quad_sel, char *out, int out_sz)
+static void hl_on(char *out, int out_sz, int cond)
+{
+    if (cond) append_str(out, out_sz, "\x01");
+}
+
+static void hl_off(char *out, int out_sz, int cond)
+{
+    if (cond) append_str(out, out_sz, "\x02");
+}
+
+static void append_echo_term(char *out, int out_sz, const char *raw, const char *def,
+                             const char *suffix, int is_first, int hl)
+{
+    const char *val = echo_val(raw, def);
+    if (!is_first && val[0] != '-') {
+        append_str(out, out_sz, "+");
+    }
+    hl_on(out, out_sz, hl);
+    append_str(out, out_sz, val);
+    if (suffix && suffix[0]) append_str(out, out_sz, suffix);
+    hl_off(out, out_sz, hl);
+}
+
+static void append_echo_shift(char *out, int out_sz, const char *var,
+                              const char *raw, int sub_mode, int squared, int hl)
+{
+    const char *val = echo_val(raw, "0");
+    hl_on(out, out_sz, hl);
+    append_str(out, out_sz, "(");
+    append_str(out, out_sz, var);
+    if (sub_mode) {
+        if (val[0] == '-') {
+            append_str(out, out_sz, "+");
+            append_str(out, out_sz, (val[1] != '\0') ? (val + 1) : "_");
+        } else {
+            append_str(out, out_sz, "-");
+            append_str(out, out_sz, val);
+        }
+    } else {
+        if (val[0] == '-') {
+            append_str(out, out_sz, "-");
+            append_str(out, out_sz, (val[1] != '\0') ? (val + 1) : "_");
+        } else {
+            append_str(out, out_sz, "+");
+            append_str(out, out_sz, val);
+        }
+    }
+    append_str(out, out_sz, ")");
+    hl_off(out, out_sz, hl);
+    if (squared) append_str(out, out_sz, "^2");
+}
+
+/* Pure-LTR entered-equation echo line with active-field \x01..\x02 Gold markers */
+void mth_build_echo_hl(int tool_id, const char inputs[MTH_MAX_VARS][18],
+                       int mode_sel, int quad_sel, int focus_var,
+                       char *out, int out_sz)
 {
     (void)quad_sel;
     out[0] = '\0';
     switch (tool_id) {
     case TOOL_SECANT:
         if (mode_sel == 1) {
-            set_str(out, out_sz, echo_val(inputs[0], "0")); append_str(out, out_sz, "x^3+");
-            append_str(out, out_sz, echo_val(inputs[1], "0")); append_str(out, out_sz, "x^2+");
-            append_str(out, out_sz, echo_val(inputs[2], "0")); append_str(out, out_sz, "x+");
-            append_str(out, out_sz, echo_val(inputs[3], "0"));
-            append_str(out, out_sz, " on ["); append_str(out, out_sz, echo_val(inputs[4], "_"));
-            append_str(out, out_sz, ","); append_str(out, out_sz, echo_val(inputs[5], "_"));
+            append_echo_term(out, out_sz, inputs[0], "0", "x^3", 1, focus_var == 0);
+            append_echo_term(out, out_sz, inputs[1], "0", "x^2", 0, focus_var == 1);
+            append_echo_term(out, out_sz, inputs[2], "0", "x",   0, focus_var == 2);
+            append_echo_term(out, out_sz, inputs[3], "0", "",    0, focus_var == 3);
+            append_str(out, out_sz, " on [");
+            hl_on(out, out_sz, focus_var == 4);
+            append_str(out, out_sz, echo_val(inputs[4], "_"));
+            hl_off(out, out_sz, focus_var == 4);
+            append_str(out, out_sz, ",");
+            hl_on(out, out_sz, focus_var == 5);
+            append_str(out, out_sz, echo_val(inputs[5], "_"));
+            hl_off(out, out_sz, focus_var == 5);
             append_str(out, out_sz, "]");
         } else {
-            set_str(out, out_sz, "("); append_str(out, out_sz, echo_val(inputs[0], "_"));
-            append_str(out, out_sz, ","); append_str(out, out_sz, echo_val(inputs[1], "_"));
-            append_str(out, out_sz, ") -> ("); append_str(out, out_sz, echo_val(inputs[2], "_"));
-            append_str(out, out_sz, ","); append_str(out, out_sz, echo_val(inputs[3], "_"));
+            append_str(out, out_sz, "(");
+            hl_on(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, echo_val(inputs[0], "_"));
+            hl_off(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, ",");
+            hl_on(out, out_sz, focus_var == 1);
+            append_str(out, out_sz, echo_val(inputs[1], "_"));
+            hl_off(out, out_sz, focus_var == 1);
+            append_str(out, out_sz, ") -> (");
+            hl_on(out, out_sz, focus_var == 2);
+            append_str(out, out_sz, echo_val(inputs[2], "_"));
+            hl_off(out, out_sz, focus_var == 2);
+            append_str(out, out_sz, ",");
+            hl_on(out, out_sz, focus_var == 3);
+            append_str(out, out_sz, echo_val(inputs[3], "_"));
+            hl_off(out, out_sz, focus_var == 3);
             append_str(out, out_sz, ")");
         }
         break;
     case TOOL_POLY:
-        set_str(out, out_sz, echo_val(inputs[0], "0")); append_str(out, out_sz, "x^3+");
-        append_str(out, out_sz, echo_val(inputs[1], "0")); append_str(out, out_sz, "x^2+");
-        append_str(out, out_sz, echo_val(inputs[2], "0")); append_str(out, out_sz, "x+");
-        append_str(out, out_sz, echo_val(inputs[3], "0"));
-        append_str(out, out_sz, "  x1="); append_str(out, out_sz, echo_val(inputs[4], "_"));
+        append_echo_term(out, out_sz, inputs[0], "0", "x^3", 1, focus_var == 0);
+        append_echo_term(out, out_sz, inputs[1], "0", "x^2", 0, focus_var == 1);
+        append_echo_term(out, out_sz, inputs[2], "0", "x",   0, focus_var == 2);
+        append_echo_term(out, out_sz, inputs[3], "0", "",    0, focus_var == 3);
+        append_str(out, out_sz, "  ");
+        hl_on(out, out_sz, focus_var == 4);
+        append_str(out, out_sz, "x1=");
+        append_str(out, out_sz, echo_val(inputs[4], "_"));
+        hl_off(out, out_sz, focus_var == 4);
+        if (focus_var == 5 || inputs[5][0] != '\0') {
+            append_str(out, out_sz, " ");
+            hl_on(out, out_sz, focus_var == 5);
+            append_str(out, out_sz, "x2=");
+            append_str(out, out_sz, echo_val(inputs[5], "_"));
+            hl_off(out, out_sz, focus_var == 5);
+        }
         break;
     case TOOL_QUAD:
-        set_str(out, out_sz, "In: "); append_str(out, out_sz, echo_val(inputs[0], "_"));
-        append_str(out, out_sz, "x^2 + "); append_str(out, out_sz, echo_val(inputs[1], "0"));
-        append_str(out, out_sz, "x + "); append_str(out, out_sz, echo_val(inputs[2], "0"));
+        append_echo_term(out, out_sz, inputs[0], "_", "x^2", 1, focus_var == 0);
+        append_echo_term(out, out_sz, inputs[1], "0", "x",   0, focus_var == 1);
+        append_echo_term(out, out_sz, inputs[2], "0", "",    0, focus_var == 2);
         append_str(out, out_sz, " = 0");
         break;
     case TOOL_INTERVAL:
         if (mode_sel == 10) {
-            set_str(out, out_sz, "In: sqrt("); append_str(out, out_sz, echo_val(inputs[0], "_"));
-            append_str(out, out_sz, "x + "); append_str(out, out_sz, echo_val(inputs[1], "0"));
+            append_str(out, out_sz, "sqrt(");
+            append_echo_term(out, out_sz, inputs[0], "_", "x", 1, focus_var == 0);
+            append_echo_term(out, out_sz, inputs[1], "0", "",  0, focus_var == 1);
             append_str(out, out_sz, ")");
         } else if (mode_sel == 11) {
-            set_str(out, out_sz, "In: 1/sqrt("); append_str(out, out_sz, echo_val(inputs[0], "_"));
-            append_str(out, out_sz, "x + "); append_str(out, out_sz, echo_val(inputs[1], "0"));
+            append_str(out, out_sz, "1/sqrt(");
+            append_echo_term(out, out_sz, inputs[0], "_", "x", 1, focus_var == 0);
+            append_echo_term(out, out_sz, inputs[1], "0", "",  0, focus_var == 1);
             append_str(out, out_sz, ")");
         } else if (mode_sel == 12) {
-            set_str(out, out_sz, "In: 1/("); append_str(out, out_sz, echo_val(inputs[0], "_"));
-            append_str(out, out_sz, "x + "); append_str(out, out_sz, echo_val(inputs[1], "0"));
+            append_str(out, out_sz, "1/(");
+            append_echo_term(out, out_sz, inputs[0], "_", "x", 1, focus_var == 0);
+            append_echo_term(out, out_sz, inputs[1], "0", "",  0, focus_var == 1);
             append_str(out, out_sz, ")");
         } else if (mode_sel == 13) {
-            set_str(out, out_sz, "1/("); append_str(out, out_sz, echo_val(inputs[0], "_"));
-            append_str(out, out_sz, "x^2+"); append_str(out, out_sz, echo_val(inputs[1], "0"));
-            append_str(out, out_sz, "x+"); append_str(out, out_sz, echo_val(inputs[2], "0"));
+            append_str(out, out_sz, "1/(");
+            append_echo_term(out, out_sz, inputs[0], "_", "x^2", 1, focus_var == 0);
+            append_echo_term(out, out_sz, inputs[1], "0", "x",   0, focus_var == 1);
+            append_echo_term(out, out_sz, inputs[2], "0", "",    0, focus_var == 2);
             append_str(out, out_sz, ")");
         } else if (mode_sel == 14) {
-            set_str(out, out_sz, "In: Polynomial -> all real R");
+            set_str(out, out_sz, "Polynomial -> all real R");
         } else {
-            set_str(out, out_sz, "In: a="); append_str(out, out_sz, echo_val(inputs[0], "_"));
+            hl_on(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, "a=");
+            append_str(out, out_sz, echo_val(inputs[0], "_"));
+            hl_off(out, out_sz, focus_var == 0);
             if (mode_sel >= 5) {
-                append_str(out, out_sz, "  b="); append_str(out, out_sz, echo_val(inputs[1], "_"));
+                append_str(out, out_sz, "  ");
+                hl_on(out, out_sz, focus_var == 1);
+                append_str(out, out_sz, "b=");
+                append_str(out, out_sz, echo_val(inputs[1], "_"));
+                hl_off(out, out_sz, focus_var == 1);
             }
         }
         break;
     case TOOL_COMPOUND:
-        set_str(out, out_sz, "P="); append_str(out, out_sz, echo_val(inputs[0], "_"));
-        append_str(out, out_sz, " r="); append_str(out, out_sz, echo_val(inputs[1], "_"));
-        append_str(out, out_sz, " n="); append_str(out, out_sz, echo_val(inputs[2], "_"));
-        append_str(out, out_sz, " t="); append_str(out, out_sz, echo_val(inputs[3], "_"));
+        hl_on(out, out_sz, focus_var == 0);
+        append_str(out, out_sz, "P="); append_str(out, out_sz, echo_val(inputs[0], "_"));
+        hl_off(out, out_sz, focus_var == 0);
+        append_str(out, out_sz, " ");
+        hl_on(out, out_sz, focus_var == 1);
+        append_str(out, out_sz, "r="); append_str(out, out_sz, echo_val(inputs[1], "_"));
+        hl_off(out, out_sz, focus_var == 1);
+        append_str(out, out_sz, " ");
+        hl_on(out, out_sz, focus_var == 2);
+        append_str(out, out_sz, "n="); append_str(out, out_sz, echo_val(inputs[2], "_"));
+        hl_off(out, out_sz, focus_var == 2);
+        append_str(out, out_sz, " ");
+        hl_on(out, out_sz, focus_var == 3);
+        append_str(out, out_sz, "t="); append_str(out, out_sz, echo_val(inputs[3], "_"));
+        hl_off(out, out_sz, focus_var == 3);
         break;
     case TOOL_LOG:
-        set_str(out, out_sz, "In: log_"); append_str(out, out_sz, echo_val(inputs[0], "_"));
-        append_str(out, out_sz, "("); append_str(out, out_sz, echo_val(inputs[1], "_"));
+        append_str(out, out_sz, "log_");
+        hl_on(out, out_sz, focus_var == 0);
+        append_str(out, out_sz, echo_val(inputs[0], "_"));
+        hl_off(out, out_sz, focus_var == 0);
+        append_str(out, out_sz, "(");
+        hl_on(out, out_sz, focus_var == 1);
+        append_str(out, out_sz, echo_val(inputs[1], "_"));
+        hl_off(out, out_sz, focus_var == 1);
         append_str(out, out_sz, ")");
         break;
     case TOOL_EXP_GEN:
-        set_str(out, out_sz, echo_val(inputs[0], "_")); append_str(out, out_sz, "^(");
-        append_str(out, out_sz, echo_val(inputs[1], "1")); append_str(out, out_sz, "x+");
-        append_str(out, out_sz, echo_val(inputs[2], "0")); append_str(out, out_sz, ")=");
-        append_str(out, out_sz, echo_val(inputs[3], "_")); append_str(out, out_sz, "^(");
-        append_str(out, out_sz, echo_val(inputs[4], "0")); append_str(out, out_sz, "x+");
-        append_str(out, out_sz, echo_val(inputs[5], "1")); append_str(out, out_sz, ")");
+        hl_on(out, out_sz, focus_var == 0);
+        append_str(out, out_sz, echo_val(inputs[0], "_"));
+        hl_off(out, out_sz, focus_var == 0);
+        append_str(out, out_sz, "^(");
+        append_echo_term(out, out_sz, inputs[1], "1", "x", 1, focus_var == 1);
+        append_echo_term(out, out_sz, inputs[2], "0", "",  0, focus_var == 2);
+        append_str(out, out_sz, ")=");
+        hl_on(out, out_sz, focus_var == 3);
+        append_str(out, out_sz, echo_val(inputs[3], "_"));
+        hl_off(out, out_sz, focus_var == 3);
+        append_str(out, out_sz, "^(");
+        append_echo_term(out, out_sz, inputs[4], "0", "x", 1, focus_var == 4);
+        append_echo_term(out, out_sz, inputs[5], "1", "",  0, focus_var == 5);
+        append_str(out, out_sz, ")");
         break;
     case TOOL_LOG_EQ:
         if (mode_sel == 0) {
-            set_str(out, out_sz, "log_"); append_str(out, out_sz, echo_val(inputs[0], "_"));
-            append_str(out, out_sz, "("); append_str(out, out_sz, echo_val(inputs[1], "1"));
-            append_str(out, out_sz, "x+"); append_str(out, out_sz, echo_val(inputs[2], "0"));
-            append_str(out, out_sz, ")="); append_str(out, out_sz, echo_val(inputs[3], "_"));
+            append_str(out, out_sz, "log_");
+            hl_on(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, echo_val(inputs[0], "_"));
+            hl_off(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, "(");
+            append_echo_term(out, out_sz, inputs[1], "1", "x", 1, focus_var == 1);
+            append_echo_term(out, out_sz, inputs[2], "0", "",  0, focus_var == 2);
+            append_str(out, out_sz, ") = ");
+            hl_on(out, out_sz, focus_var == 3);
+            append_str(out, out_sz, echo_val(inputs[3], "_"));
+            hl_off(out, out_sz, focus_var == 3);
         } else if (mode_sel == 1) {
-            set_str(out, out_sz, "In: log_"); append_str(out, out_sz, echo_val(inputs[0], "_"));
-            append_str(out, out_sz, "("); append_str(out, out_sz, echo_val(inputs[1], "_"));
+            append_str(out, out_sz, "log_");
+            hl_on(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, echo_val(inputs[0], "_"));
+            hl_off(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, "(");
+            hl_on(out, out_sz, focus_var == 1);
+            append_str(out, out_sz, echo_val(inputs[1], "_"));
+            hl_off(out, out_sz, focus_var == 1);
             append_str(out, out_sz, ")");
         } else {
-            set_str(out, out_sz, "log("); append_str(out, out_sz, echo_val(inputs[1], "_"));
-            append_str(out, out_sz, ") / log("); append_str(out, out_sz, echo_val(inputs[0], "_"));
+            append_str(out, out_sz, "log(");
+            hl_on(out, out_sz, focus_var == 1);
+            append_str(out, out_sz, echo_val(inputs[1], "_"));
+            hl_off(out, out_sz, focus_var == 1);
+            append_str(out, out_sz, ") / log(");
+            hl_on(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, echo_val(inputs[0], "_"));
+            hl_off(out, out_sz, focus_var == 0);
             append_str(out, out_sz, ")");
         }
         break;
     case TOOL_TRIG_EQ:
-        set_str(out, out_sz, echo_val(inputs[0], "1")); append_str(out, out_sz, "*");
-        append_str(out, out_sz, mth_teq_name(mode_sel)); append_str(out, out_sz, "(t)+");
-        append_str(out, out_sz, echo_val(inputs[1], "0")); append_str(out, out_sz, "=");
+        hl_on(out, out_sz, focus_var == 0);
+        append_str(out, out_sz, echo_val(inputs[0], "1"));
+        hl_off(out, out_sz, focus_var == 0);
+        append_str(out, out_sz, "*");
+        append_str(out, out_sz, mth_teq_name(mode_sel));
+        append_str(out, out_sz, "(\xCE\xB8)");
+        append_echo_term(out, out_sz, inputs[1], "0", "", 0, focus_var == 1);
+        append_str(out, out_sz, " = ");
+        hl_on(out, out_sz, focus_var == 2);
         append_str(out, out_sz, echo_val(inputs[2], "0"));
+        hl_off(out, out_sz, focus_var == 2);
         break;
     case TOOL_PARAB_V:
         if (mode_sel == 1) {
-            set_str(out, out_sz, "(x+"); append_str(out, out_sz, echo_val(inputs[0], "0"));
-            append_str(out, out_sz, ")^2="); append_str(out, out_sz, echo_val(inputs[1], "_"));
-            append_str(out, out_sz, "(y+"); append_str(out, out_sz, echo_val(inputs[2], "0"));
-            append_str(out, out_sz, ")");
+            append_echo_shift(out, out_sz, "x", inputs[0], 0, 1, focus_var == 0);
+            append_str(out, out_sz, " = ");
+            hl_on(out, out_sz, focus_var == 1);
+            append_str(out, out_sz, echo_val(inputs[1], "_"));
+            hl_off(out, out_sz, focus_var == 1);
+            append_echo_shift(out, out_sz, "y", inputs[2], 0, 0, focus_var == 2);
         } else {
-            set_str(out, out_sz, "(x-"); append_str(out, out_sz, echo_val(inputs[0], "0"));
-            append_str(out, out_sz, ")^2="); append_str(out, out_sz, echo_val(inputs[2], "_"));
-            append_str(out, out_sz, "(y-"); append_str(out, out_sz, echo_val(inputs[1], "0"));
-            append_str(out, out_sz, ")");
+            append_echo_shift(out, out_sz, "x", inputs[0], 1, 1, focus_var == 0);
+            append_str(out, out_sz, " = ");
+            hl_on(out, out_sz, focus_var == 2);
+            append_str(out, out_sz, echo_val(inputs[2], "_"));
+            hl_off(out, out_sz, focus_var == 2);
+            append_echo_shift(out, out_sz, "y", inputs[1], 1, 0, focus_var == 1);
         }
         break;
     case TOOL_PARAB_H:
         if (mode_sel == 1) {
-            set_str(out, out_sz, "(y+"); append_str(out, out_sz, echo_val(inputs[0], "0"));
-            append_str(out, out_sz, ")^2="); append_str(out, out_sz, echo_val(inputs[1], "_"));
-            append_str(out, out_sz, "(x+"); append_str(out, out_sz, echo_val(inputs[2], "0"));
-            append_str(out, out_sz, ")");
+            append_echo_shift(out, out_sz, "y", inputs[0], 0, 1, focus_var == 0);
+            append_str(out, out_sz, " = ");
+            hl_on(out, out_sz, focus_var == 1);
+            append_str(out, out_sz, echo_val(inputs[1], "_"));
+            hl_off(out, out_sz, focus_var == 1);
+            append_echo_shift(out, out_sz, "x", inputs[2], 0, 0, focus_var == 2);
         } else {
-            set_str(out, out_sz, "(y-"); append_str(out, out_sz, echo_val(inputs[1], "0"));
-            append_str(out, out_sz, ")^2="); append_str(out, out_sz, echo_val(inputs[2], "_"));
-            append_str(out, out_sz, "(x-"); append_str(out, out_sz, echo_val(inputs[0], "0"));
-            append_str(out, out_sz, ")");
+            append_echo_shift(out, out_sz, "y", inputs[1], 1, 1, focus_var == 1);
+            append_str(out, out_sz, " = ");
+            hl_on(out, out_sz, focus_var == 2);
+            append_str(out, out_sz, echo_val(inputs[2], "_"));
+            hl_off(out, out_sz, focus_var == 2);
+            append_echo_shift(out, out_sz, "x", inputs[0], 1, 0, focus_var == 0);
         }
         break;
     case TOOL_PARAB_REV:
-        set_str(out, out_sz, "V=("); append_str(out, out_sz, echo_val(inputs[0], "_"));
-        append_str(out, out_sz, ","); append_str(out, out_sz, echo_val(inputs[1], "_"));
-        append_str(out, out_sz, ")  F=("); append_str(out, out_sz, echo_val(inputs[2], "_"));
-        append_str(out, out_sz, ","); append_str(out, out_sz, echo_val(inputs[3], "_"));
+        append_str(out, out_sz, "V=(");
+        hl_on(out, out_sz, focus_var == 0);
+        append_str(out, out_sz, echo_val(inputs[0], "_"));
+        hl_off(out, out_sz, focus_var == 0);
+        append_str(out, out_sz, ",");
+        hl_on(out, out_sz, focus_var == 1);
+        append_str(out, out_sz, echo_val(inputs[1], "_"));
+        hl_off(out, out_sz, focus_var == 1);
+        append_str(out, out_sz, ")  F=(");
+        hl_on(out, out_sz, focus_var == 2);
+        append_str(out, out_sz, echo_val(inputs[2], "_"));
+        hl_off(out, out_sz, focus_var == 2);
+        append_str(out, out_sz, ",");
+        hl_on(out, out_sz, focus_var == 3);
+        append_str(out, out_sz, echo_val(inputs[3], "_"));
+        hl_off(out, out_sz, focus_var == 3);
         append_str(out, out_sz, ")");
         break;
     case TOOL_DISC:
         if (mode_sel == 1) {
-            set_str(out, out_sz, "("); append_str(out, out_sz, echo_val(inputs[1], "0"));
-            append_str(out, out_sz, "x^2+"); append_str(out, out_sz, echo_val(inputs[2], "0"));
-            append_str(out, out_sz, "x+"); append_str(out, out_sz, echo_val(inputs[3], "0"));
-            append_str(out, out_sz, ")/("); append_str(out, out_sz, echo_val(inputs[4], "0"));
-            append_str(out, out_sz, "x+"); append_str(out, out_sz, echo_val(inputs[5], "0"));
-            append_str(out, out_sz, ") @"); append_str(out, out_sz, echo_val(inputs[0], "_"));
+            append_str(out, out_sz, "(");
+            append_echo_term(out, out_sz, inputs[1], "0", "x^2", 1, focus_var == 1);
+            append_echo_term(out, out_sz, inputs[2], "0", "x",   0, focus_var == 2);
+            append_echo_term(out, out_sz, inputs[3], "0", "",    0, focus_var == 3);
+            append_str(out, out_sz, ")/(");
+            append_echo_term(out, out_sz, inputs[4], "0", "x",   1, focus_var == 4);
+            append_echo_term(out, out_sz, inputs[5], "0", "",    0, focus_var == 5);
+            append_str(out, out_sz, ") ");
+            hl_on(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, "@");
+            append_str(out, out_sz, echo_val(inputs[0], "_"));
+            hl_off(out, out_sz, focus_var == 0);
         } else {
-            set_str(out, out_sz, "x0="); append_str(out, out_sz, echo_val(inputs[0], "_"));
-            append_str(out, out_sz, "  P1="); append_str(out, out_sz, echo_val(inputs[1], "0"));
-            append_str(out, out_sz, "x+"); append_str(out, out_sz, echo_val(inputs[2], "0"));
-            append_str(out, out_sz, "  P2="); append_str(out, out_sz, echo_val(inputs[3], "0"));
-            append_str(out, out_sz, "x+"); append_str(out, out_sz, echo_val(inputs[4], "0"));
+            hl_on(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, "x0=");
+            append_str(out, out_sz, echo_val(inputs[0], "_"));
+            hl_off(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, "  P1=");
+            append_echo_term(out, out_sz, inputs[1], "0", "x", 1, focus_var == 1);
+            append_echo_term(out, out_sz, inputs[2], "0", "",  0, focus_var == 2);
+            append_str(out, out_sz, "  P2=");
+            append_echo_term(out, out_sz, inputs[3], "0", "x", 1, focus_var == 3);
+            append_echo_term(out, out_sz, inputs[4], "0", "",  0, focus_var == 4);
         }
         break;
     case TOOL_EVENODD:
-        set_str(out, out_sz, "a5="); append_str(out, out_sz, echo_val(inputs[0], "0"));
-        append_str(out, out_sz, " a4="); append_str(out, out_sz, echo_val(inputs[1], "0"));
-        append_str(out, out_sz, " a3="); append_str(out, out_sz, echo_val(inputs[2], "0"));
-        append_str(out, out_sz, " a2="); append_str(out, out_sz, echo_val(inputs[3], "0"));
-        append_str(out, out_sz, " a1="); append_str(out, out_sz, echo_val(inputs[4], "0"));
-        append_str(out, out_sz, " a0="); append_str(out, out_sz, echo_val(inputs[5], "0"));
+        hl_on(out, out_sz, focus_var == 0);
+        append_str(out, out_sz, "a5="); append_str(out, out_sz, echo_val(inputs[0], "0"));
+        hl_off(out, out_sz, focus_var == 0);
+        append_str(out, out_sz, " ");
+        hl_on(out, out_sz, focus_var == 1);
+        append_str(out, out_sz, "a4="); append_str(out, out_sz, echo_val(inputs[1], "0"));
+        hl_off(out, out_sz, focus_var == 1);
+        append_str(out, out_sz, " ");
+        hl_on(out, out_sz, focus_var == 2);
+        append_str(out, out_sz, "a3="); append_str(out, out_sz, echo_val(inputs[2], "0"));
+        hl_off(out, out_sz, focus_var == 2);
+        append_str(out, out_sz, " ");
+        hl_on(out, out_sz, focus_var == 3);
+        append_str(out, out_sz, "a2="); append_str(out, out_sz, echo_val(inputs[3], "0"));
+        hl_off(out, out_sz, focus_var == 3);
+        append_str(out, out_sz, " ");
+        hl_on(out, out_sz, focus_var == 4);
+        append_str(out, out_sz, "a1="); append_str(out, out_sz, echo_val(inputs[4], "0"));
+        hl_off(out, out_sz, focus_var == 4);
+        append_str(out, out_sz, " ");
+        hl_on(out, out_sz, focus_var == 5);
+        append_str(out, out_sz, "a0="); append_str(out, out_sz, echo_val(inputs[5], "0"));
+        hl_off(out, out_sz, focus_var == 5);
         break;
     case TOOL_INV_ZERO:
         if (mode_sel == 1) {
-            set_str(out, out_sz, "In: ("); append_str(out, out_sz, echo_val(inputs[0], "_"));
-            append_str(out, out_sz, "x+"); append_str(out, out_sz, echo_val(inputs[1], "0"));
-            append_str(out, out_sz, ")/("); append_str(out, out_sz, echo_val(inputs[2], "0"));
-            append_str(out, out_sz, "x+"); append_str(out, out_sz, echo_val(inputs[3], "0"));
+            append_str(out, out_sz, "(");
+            append_echo_term(out, out_sz, inputs[0], "_", "x", 1, focus_var == 0);
+            append_echo_term(out, out_sz, inputs[1], "0", "",  0, focus_var == 1);
+            append_str(out, out_sz, ")/(");
+            append_echo_term(out, out_sz, inputs[2], "0", "x", 1, focus_var == 2);
+            append_echo_term(out, out_sz, inputs[3], "0", "",  0, focus_var == 3);
             append_str(out, out_sz, ")");
         } else if (mode_sel == 2) {
-            set_str(out, out_sz, "In: sqrt("); append_str(out, out_sz, echo_val(inputs[0], "_"));
-            append_str(out, out_sz, "x+"); append_str(out, out_sz, echo_val(inputs[1], "0"));
-            append_str(out, out_sz, ")+"); append_str(out, out_sz, echo_val(inputs[2], "0"));
+            append_str(out, out_sz, "sqrt(");
+            append_echo_term(out, out_sz, inputs[0], "_", "x", 1, focus_var == 0);
+            append_echo_term(out, out_sz, inputs[1], "0", "",  0, focus_var == 1);
+            append_str(out, out_sz, ")");
+            append_echo_term(out, out_sz, inputs[2], "0", "",  0, focus_var == 2);
         } else {
-            set_str(out, out_sz, "In: f(x) = "); append_str(out, out_sz, echo_val(inputs[0], "_"));
-            append_str(out, out_sz, "x + "); append_str(out, out_sz, echo_val(inputs[1], "0"));
+            append_str(out, out_sz, "f(x) = ");
+            append_echo_term(out, out_sz, inputs[0], "_", "x", 1, focus_var == 0);
+            append_echo_term(out, out_sz, inputs[1], "0", "",  0, focus_var == 1);
         }
         break;
     case TOOL_COMP:
-        set_str(out, out_sz, "f:"); append_str(out, out_sz, echo_val(inputs[0], "0"));
-        append_str(out, out_sz, ","); append_str(out, out_sz, echo_val(inputs[1], "0"));
-        append_str(out, out_sz, ","); append_str(out, out_sz, echo_val(inputs[2], "0"));
-        append_str(out, out_sz, " g:"); append_str(out, out_sz, echo_val(inputs[3], "0"));
-        append_str(out, out_sz, ","); append_str(out, out_sz, echo_val(inputs[4], "0"));
-        append_str(out, out_sz, " c="); append_str(out, out_sz, echo_val(inputs[5], "0"));
+        append_str(out, out_sz, "f=");
+        append_echo_term(out, out_sz, inputs[0], "0", "x^2", 1, focus_var == 0);
+        append_echo_term(out, out_sz, inputs[1], "0", "x",   0, focus_var == 1);
+        append_echo_term(out, out_sz, inputs[2], "0", "",    0, focus_var == 2);
+        append_str(out, out_sz, " g=");
+        append_echo_term(out, out_sz, inputs[3], "0", "x",   1, focus_var == 3);
+        append_echo_term(out, out_sz, inputs[4], "0", "",    0, focus_var == 4);
+        append_str(out, out_sz, " ");
+        hl_on(out, out_sz, focus_var == 5);
+        append_str(out, out_sz, "c=");
+        append_str(out, out_sz, echo_val(inputs[5], "0"));
+        hl_off(out, out_sz, focus_var == 5);
         break;
     default:
         break;
     }
+}
+
+void mth_build_echo(int tool_id, const char inputs[MTH_MAX_VARS][18],
+                    int mode_sel, int quad_sel, char *out, int out_sz)
+{
+    mth_build_echo_hl(tool_id, inputs, mode_sel, quad_sel, -1, out, out_sz);
 }
 
 /* 1. Secant slope from 2 points */
@@ -1189,6 +1398,24 @@ int mth_solve_log_eq(double b, double a, double c, double k,
 }
 
 /* 9. All 6 trig functions + double angle */
+int mth_trig6_sign_ok(int func_id, int quad, double val)
+{
+    if (quad < 1 || quad > 4) return 0;
+    double sx = (quad == 1 || quad == 4) ? 1.0 : -1.0;
+    double sy = (quad == 1 || quad == 2) ? 1.0 : -1.0;
+    double st = sx * sy;
+    double req = 0.0;
+
+    if (func_id == TRIG_SIN || func_id == TRIG_CSC)      req = sy;
+    else if (func_id == TRIG_COS || func_id == TRIG_SEC) req = sx;
+    else if (func_id == TRIG_TAN || func_id == TRIG_COT) req = st;
+    else return 0;
+
+    if (req > 0.0 && val < -1e-12) return 0;
+    if (req < 0.0 && val >  1e-12) return 0;
+    return 1;
+}
+
 int mth_solve_trig6(int func_id, int quad, double val,
                     Trig6Res *res, char *err_out, int err_sz)
 {
@@ -1198,36 +1425,35 @@ int mth_solve_trig6(int func_id, int quad, double val,
     }
     double sx = (quad == 1 || quad == 4) ? 1.0 : -1.0;
     double sy = (quad == 1 || quad == 2) ? 1.0 : -1.0;
-    double st = sx * sy;
     double s = 0.0, c = 0.0;
 
     if (func_id == TRIG_SIN) {
         if (fabs(val) > 1.0 + 1e-12) { set_err(err_out, err_sz, "خطأ القيمة خارج مدى الجيب"); return 0; }
-        if ((sy > 0.0 && val < -1e-12) || (sy < 0.0 && val > 1e-12)) {
-            set_err(err_out, err_sz, "خطأ الإشارة لا تطابق الربع المختار"); return 0;
+        if (!mth_trig6_sign_ok(func_id, quad, val)) {
+            set_err(err_out, err_sz, "إشارة القيمة لا تطابق الربع المختار"); return 0;
         }
         s = (val > 1.0) ? 1.0 : ((val < -1.0) ? -1.0 : val);
         double c2 = 1.0 - s * s;
         c = sx * sqrt(c2 > 0.0 ? c2 : 0.0);
     } else if (func_id == TRIG_COS) {
         if (fabs(val) > 1.0 + 1e-12) { set_err(err_out, err_sz, "خطأ القيمة خارج مدى جيب التمام"); return 0; }
-        if ((sx > 0.0 && val < -1e-12) || (sx < 0.0 && val > 1e-12)) {
-            set_err(err_out, err_sz, "خطأ الإشارة لا تطابق الربع المختار"); return 0;
+        if (!mth_trig6_sign_ok(func_id, quad, val)) {
+            set_err(err_out, err_sz, "إشارة القيمة لا تطابق الربع المختار"); return 0;
         }
         c = (val > 1.0) ? 1.0 : ((val < -1.0) ? -1.0 : val);
         double s2 = 1.0 - c * c;
         s = sy * sqrt(s2 > 0.0 ? s2 : 0.0);
     } else if (func_id == TRIG_TAN) {
-        if ((st > 0.0 && val < -1e-12) || (st < 0.0 && val > 1e-12)) {
-            set_err(err_out, err_sz, "خطأ الإشارة لا تطابق الربع المختار"); return 0;
+        if (!mth_trig6_sign_ok(func_id, quad, val)) {
+            set_err(err_out, err_sz, "إشارة القيمة لا تطابق الربع المختار"); return 0;
         }
         double den = sqrt(1.0 + val * val);
         c = sx / den;
         s = sy * fabs(val) / den;
     } else if (func_id == TRIG_CSC) {
         if (fabs(val) < 1.0 - 1e-12) { set_err(err_out, err_sz, "خطأ القيمة خارج مدى قاطع التمام"); return 0; }
-        if ((sy > 0.0 && val < 0.0) || (sy < 0.0 && val > 0.0)) {
-            set_err(err_out, err_sz, "خطأ الإشارة لا تطابق الربع المختار"); return 0;
+        if (!mth_trig6_sign_ok(func_id, quad, val)) {
+            set_err(err_out, err_sz, "إشارة القيمة لا تطابق الربع المختار"); return 0;
         }
         s = 1.0 / val;
         if (s > 1.0) s = 1.0;
@@ -1236,8 +1462,8 @@ int mth_solve_trig6(int func_id, int quad, double val,
         c = sx * sqrt(c2 > 0.0 ? c2 : 0.0);
     } else if (func_id == TRIG_SEC) {
         if (fabs(val) < 1.0 - 1e-12) { set_err(err_out, err_sz, "خطأ القيمة خارج مدى القاطع"); return 0; }
-        if ((sx > 0.0 && val < 0.0) || (sx < 0.0 && val > 0.0)) {
-            set_err(err_out, err_sz, "خطأ الإشارة لا تطابق الربع المختار"); return 0;
+        if (!mth_trig6_sign_ok(func_id, quad, val)) {
+            set_err(err_out, err_sz, "إشارة القيمة لا تطابق الربع المختار"); return 0;
         }
         c = 1.0 / val;
         if (c > 1.0) c = 1.0;
@@ -1245,8 +1471,8 @@ int mth_solve_trig6(int func_id, int quad, double val,
         double s2 = 1.0 - c * c;
         s = sy * sqrt(s2 > 0.0 ? s2 : 0.0);
     } else if (func_id == TRIG_COT) {
-        if ((st > 0.0 && val < -1e-12) || (st < 0.0 && val > 1e-12)) {
-            set_err(err_out, err_sz, "خطأ الإشارة لا تطابق الربع المختار"); return 0;
+        if (!mth_trig6_sign_ok(func_id, quad, val)) {
+            set_err(err_out, err_sz, "إشارة القيمة لا تطابق الربع المختار"); return 0;
         }
         double den = sqrt(1.0 + val * val);
         s = sy / den;
@@ -2239,7 +2465,16 @@ void mth_solve_ui_lang(int tool_id, const char inputs[MTH_MAX_VARS][18],
 
     if (tool_id == TOOL_TRIG6) {
         if (!parse_req(inputs[0], &g_vals_buf[0])) {
-            set_str(out->err_ar, sizeof(out->err_ar), "أدخل قيمة صحيحة للنسبة");
+            set_str(out->err_ar, sizeof(out->err_ar),
+                    is_ar ? "أدخل قيمة صحيحة للنسبة" : "Enter a valid trig ratio");
+            return;
+        }
+        int out_of_range = ((mode_sel == TRIG_SIN || mode_sel == TRIG_COS) && fabs(g_vals_buf[0]) > 1.0 + 1e-12) ||
+                           ((mode_sel == TRIG_CSC || mode_sel == TRIG_SEC) && fabs(g_vals_buf[0]) < 1.0 - 1e-12);
+        if (!out_of_range && !mth_trig6_sign_ok(mode_sel, quad_sel, g_vals_buf[0])) {
+            set_str(out->err_ar, sizeof(out->err_ar),
+                    is_ar ? "إشارة القيمة لا تطابق الربع المختار"
+                          : "Sign mismatch with quadrant!");
             return;
         }
         if (!mth_solve_trig6(mode_sel, quad_sel, g_vals_buf[0],

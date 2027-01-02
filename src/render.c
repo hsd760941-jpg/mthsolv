@@ -65,15 +65,60 @@ void r_draw_text_box(int x_left, int x_right, int y, const char *utf8, size_t le
     }
 }
 
-int r_draw_ascii(int x, int y, const char *s, uint16_t color)
+static uint16_t next_math_glyph(const char **ps)
+{
+    const unsigned char *p = (const unsigned char *)(*ps);
+    unsigned char c0 = p[0];
+
+    /* 2-byte UTF-8: deg (C2 B0), sup2 (C2 B2), sup3 (C2 B3), theta (CE B8) */
+    if (c0 == 0xC2 && (p[1] == 0xB0 || p[1] == 0xB2 || p[1] == 0xB3)) {
+        *ps += 2;
+        return (uint16_t)p[1];
+    }
+    if (c0 == 0xCE && p[1] == 0xB8) {
+        *ps += 2;
+        return 0x03B8;
+    }
+    /* 3-byte UTF-8: != (E2 89 A0), <= (E2 89 A4), >= (E2 89 A5) */
+    if (c0 == 0xE2 && p[1] == 0x89) {
+        if (p[2] == 0xA0) { *ps += 3; return 0x2260; }
+        if (p[2] == 0xA4) { *ps += 3; return 0x2264; }
+        if (p[2] == 0xA5) { *ps += 3; return 0x2265; }
+    }
+
+    /* ASCII exam-match ligatures -> native math glyphs (pure LTR) */
+    if (c0 == '<' && p[1] == '=') { *ps += 2; return 0x2264; }
+    if (c0 == '>' && p[1] == '=') { *ps += 2; return 0x2265; }
+    if (c0 == '!' && p[1] == '=') { *ps += 2; return 0x2260; }
+    if (c0 == '^' && (p[1] == '2' || p[1] == '3')) {
+        if (p[2] < '0' || p[2] > '9') {
+            uint16_t cp = (p[1] == '2') ? 0x00B2 : 0x00B3;
+            *ps += 2;
+            return cp;
+        }
+    }
+
+    *ps += 1;
+    if (c0 < 0x20 || c0 > 0x7E) return '?';
+    return (uint16_t)c0;
+}
+
+int r_draw_ascii_hl(int x, int y, const char *s, uint16_t base_color, uint16_t hl_color)
 {
     if (!s) return x;
+    uint16_t col = base_color;
     while (*s) {
-        uint8_t ch = (uint8_t)*s++;
-        if (ch < 0x20 || ch > 0x7E) ch = '?';
-        x += r_draw_glyph(x, y, ch, color, 0, DHEIGHT);
+        if (*s == '\x01') { col = hl_color; s++; continue; }
+        if (*s == '\x02') { col = base_color; s++; continue; }
+        uint16_t cp = next_math_glyph(&s);
+        x += r_draw_glyph(x, y, cp, col, 0, DHEIGHT);
     }
     return x;
+}
+
+int r_draw_ascii(int x, int y, const char *s, uint16_t color)
+{
+    return r_draw_ascii_hl(x, y, s, color, color);
 }
 
 int r_measure_ascii(const char *s)
@@ -81,9 +126,9 @@ int r_measure_ascii(const char *s)
     if (!s) return 0;
     int w = 0;
     while (*s) {
-        uint8_t ch = (uint8_t)*s++;
-        if (ch < 0x20 || ch > 0x7E) ch = '?';
-        w += font_ar_get(ch)->width;
+        if (*s == '\x01' || *s == '\x02') { s++; continue; }
+        uint16_t cp = next_math_glyph(&s);
+        w += font_ar_get(cp)->width;
     }
     return w;
 }

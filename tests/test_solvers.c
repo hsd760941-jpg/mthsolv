@@ -504,6 +504,84 @@ int main(void)
         }
     }
 
+    /* 20. #9 Sign-vs-quadrant mismatch detection (cos = -5/13, sin, tan, sec, csc) */
+    {
+        check_true("sign cos- Q1 bad",  !mth_trig6_sign_ok(TRIG_COS, 1, -5.0 / 13.0));
+        check_true("sign cos- Q2 ok",    mth_trig6_sign_ok(TRIG_COS, 2, -5.0 / 13.0));
+        check_true("sign cos- Q3 ok",    mth_trig6_sign_ok(TRIG_COS, 3, -5.0 / 13.0));
+        check_true("sign cos- Q4 bad",  !mth_trig6_sign_ok(TRIG_COS, 4, -5.0 / 13.0));
+
+        check_true("sign sin- Q1 bad",  !mth_trig6_sign_ok(TRIG_SIN, 1, -0.6));
+        check_true("sign sin- Q2 bad",  !mth_trig6_sign_ok(TRIG_SIN, 2, -0.6));
+        check_true("sign sin- Q3 ok",    mth_trig6_sign_ok(TRIG_SIN, 3, -0.6));
+        check_true("sign sin- Q4 ok",    mth_trig6_sign_ok(TRIG_SIN, 4, -0.6));
+
+        check_true("sign tan- Q1 bad",  !mth_trig6_sign_ok(TRIG_TAN, 1, -1.0));
+        check_true("sign tan- Q2 ok",    mth_trig6_sign_ok(TRIG_TAN, 2, -1.0));
+        check_true("sign tan- Q3 bad",  !mth_trig6_sign_ok(TRIG_TAN, 3, -1.0));
+        check_true("sign tan- Q4 ok",    mth_trig6_sign_ok(TRIG_TAN, 4, -1.0));
+
+        check_true("sign sec- Q1 bad",  !mth_trig6_sign_ok(TRIG_SEC, 1, -2.0));
+        check_true("sign sec- Q2 ok",    mth_trig6_sign_ok(TRIG_SEC, 2, -2.0));
+        check_true("sign csc- Q2 bad",  !mth_trig6_sign_ok(TRIG_CSC, 2, -2.0));
+        check_true("sign csc- Q4 ok",    mth_trig6_sign_ok(TRIG_CSC, 4, -2.0));
+
+        clear_in(); set_in(0, "-5/13");
+        mth_solve_ui_lang(TOOL_TRIG6, g_inputs, TRIG_COS, 1, 1, 0, &g_out);
+        check_true("ui cos- Q1 err", !g_out.ok);
+        check_str("ui cos- Q1 en", g_out.err_ar, "Sign mismatch with quadrant!");
+        mth_solve_ui_lang(TOOL_TRIG6, g_inputs, TRIG_COS, 4, 1, 1, &g_out);
+        check_true("ui cos- Q4 err", !g_out.ok);
+        check_str("ui cos- Q4 ar", g_out.err_ar, "إشارة القيمة لا تطابق الربع المختار");
+        check_arabic_safe("ui cos- Q4 ar safe", g_out.err_ar);
+
+        mth_solve_ui_lang(TOOL_TRIG6, g_inputs, TRIG_COS, 2, 1, 0, &g_out);
+        check_true("ui cos- Q2 ok", g_out.ok);
+        check_str("ui cos- Q2 sin", g_out.lines_left[0], "sin=12/13");
+        check_str("ui cos- Q2 cos", g_out.lines_left[1], "cos=-5/13");
+        check_str("ui cos- Q2 tan", g_out.lines_left[2], "tan=-12/5");
+
+        mth_solve_ui_lang(TOOL_TRIG6, g_inputs, TRIG_COS, 3, 1, 0, &g_out);
+        check_true("ui cos- Q3 ok", g_out.ok);
+        check_str("ui cos- Q3 sin", g_out.lines_left[0], "sin=-12/13");
+        check_str("ui cos- Q3 tan", g_out.lines_left[2], "tan=12/5");
+    }
+
+    /* 21. Active-field Gold highlight echo lines (#12, #11, #1 M2, #14) */
+    {
+        clear_in(); set_in(0, "-2"); set_in(1, "3"); set_in(2, "-12");
+        mth_build_echo(TOOL_PARAB_H, g_inputs, 0, 1, g_buf, sizeof(g_buf));
+        check_str("echo #12 plain", g_buf, "(y-3)^2 = -12(x+2)");
+        check_true("echo #12 no hl", strchr(g_buf, '\x01') == NULL && strchr(g_buf, '\x02') == NULL);
+        mth_build_echo_hl(TOOL_PARAB_H, g_inputs, 0, 1, 0, g_buf, sizeof(g_buf));
+        check_str("echo #12 hl h",  g_buf, "(y-3)^2 = -12\x01(x+2)\x02");
+        mth_build_echo_hl(TOOL_PARAB_H, g_inputs, 0, 1, 1, g_buf, sizeof(g_buf));
+        check_str("echo #12 hl k",  g_buf, "\x01(y-3)\x02^2 = -12(x+2)");
+        mth_build_echo_hl(TOOL_PARAB_H, g_inputs, 0, 1, 2, g_buf, sizeof(g_buf));
+        check_str("echo #12 hl 4c", g_buf, "(y-3)^2 = \x01-12\x02(x+2)");
+
+        clear_in(); set_in(0, "4"); set_in(1, "-3"); set_in(2, "8");
+        mth_build_echo_hl(TOOL_PARAB_V, g_inputs, 0, 1, 0, g_buf, sizeof(g_buf));
+        check_str("echo #11 hl h",  g_buf, "\x01(x-4)\x02^2 = 8(y+3)");
+        mth_build_echo_hl(TOOL_PARAB_V, g_inputs, 0, 1, 1, g_buf, sizeof(g_buf));
+        check_str("echo #11 hl k",  g_buf, "(x-4)^2 = 8\x01(y+3)\x02");
+        mth_build_echo_hl(TOOL_PARAB_V, g_inputs, 0, 1, 2, g_buf, sizeof(g_buf));
+        check_str("echo #11 hl 4c", g_buf, "(x-4)^2 = \x01" "8\x02(y+3)");
+
+        clear_in(); set_in(0, "0"); set_in(1, "3"); set_in(2, "-8"); set_in(3, "2");
+        set_in(4, "4"); set_in(5, "8");
+        mth_build_echo_hl(TOOL_SECANT, g_inputs, 1, 1, 2, g_buf, sizeof(g_buf));
+        check_str("echo #1 m2 hl c",  g_buf, "0x^3+3x^2\x01" "-8x\x02+2 on [4,8]");
+        mth_build_echo_hl(TOOL_SECANT, g_inputs, 1, 1, 4, g_buf, sizeof(g_buf));
+        check_str("echo #1 m2 hl x1", g_buf, "0x^3+3x^2-8x+2 on [\x01" "4\x02,8]");
+
+        clear_in(); set_in(0, "2"); set_in(1, "3"); set_in(2, "-1"); set_in(3, "1"); set_in(4, "3");
+        mth_build_echo_hl(TOOL_DISC, g_inputs, 0, 1, 0, g_buf, sizeof(g_buf));
+        check_str("echo #14 hl x0", g_buf, "\x01x0=2\x02  P1=3x-1  P2=1x+3");
+        mth_build_echo_hl(TOOL_DISC, g_inputs, 0, 1, 2, g_buf, sizeof(g_buf));
+        check_str("echo #14 hl b1", g_buf, "x0=2  P1=3x\x01-1\x02  P2=1x+3");
+    }
+
     printf("test_solvers summary: %d passed, %d failed\n", g_pass, g_fail);
     return (g_fail == 0) ? 0 : 1;
 }

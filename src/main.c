@@ -44,7 +44,7 @@ static int g_defs_scroll = 0;
 
 static char g_hdr_buf[64];
 static char g_tmp_buf[96];
-static char g_echo_buf[80];
+static char g_echo_buf[96];
 
 static void copy_small(char *dst, int dst_sz, const char *src)
 {
@@ -472,10 +472,11 @@ static void draw_input_field(int x0, int y0, int x1, int y1,
 
 static void draw_echo_strip(int y0)
 {
-    mth_build_echo(g_active_tool, g_inputs, g_mode_sel, g_quad, g_echo_buf, sizeof(g_echo_buf));
+    mth_build_echo_hl(g_active_tool, g_inputs, g_mode_sel, g_quad,
+                      focus_to_input_idx(), g_echo_buf, sizeof(g_echo_buf));
     if (g_echo_buf[0] == '\0') return;
     r_draw_box(6, y0, SCREEN_W - 7, y0 + 16, COL_EQ_BG, COL_EQ_BORDER);
-    r_draw_ascii(10, y0, g_echo_buf, COL_EQ_TEXT);
+    r_draw_ascii_hl(10, y0, g_echo_buf, COL_EQ_TEXT, COL_GOLD);
 }
 
 static void draw_result_box(int top_y)
@@ -495,9 +496,17 @@ static void draw_result_box(int top_y)
         r_draw_box(6, top_y, SCREEN_W - 7, bot_y, COL_ERR_BG, COL_ERR_BORDER);
         const char *emsg = (!ar && is_utf8_non_ascii(g_res.err_ar))
             ? "Invalid input or domain error" : g_res.err_ar;
-        r_draw_text_box(12, SCREEN_W - 12, top_y + (bot_y - top_y - 16) / 2,
-                        emsg, strlen(emsg),
-                        COL_ERR_TEXT, top_y, bot_y, dir);
+        int err_y = top_y + (bot_y - top_y - 16) / 2;
+        if (is_utf8_non_ascii(emsg)) {
+            r_draw_text_box(12, SCREEN_W - 12, err_y,
+                            emsg, strlen(emsg),
+                            COL_ERR_TEXT, top_y, bot_y, 2);
+        } else {
+            int ew = r_measure_ascii(emsg);
+            int ex = (SCREEN_W - ew) / 2;
+            if (ex < 10) ex = 10;
+            r_draw_ascii(ex, err_y, emsg, COL_ERR_TEXT);
+        }
         return;
     }
 
@@ -587,9 +596,8 @@ static void draw_solver_screen(void)
         r_draw_box(6, 40, SCREEN_W - 7, 57,
                    (g_focus_var == 0) ? COL_SEL_GREEN : COL_CARD_BG,
                    (g_focus_var == 0) ? COL_SEL_BORDER : COL_INPUT_BORDER);
-        copy_small(g_tmp_buf, sizeof(g_tmp_buf), "< ");
+        copy_small(g_tmp_buf, sizeof(g_tmp_buf), "Mode ");
         cat_small(g_tmp_buf, sizeof(g_tmp_buf), mth_interval_mode_desc(g_mode_sel));
-        cat_small(g_tmp_buf, sizeof(g_tmp_buf), " >");
         int mw = r_measure_ascii(g_tmp_buf);
         r_draw_ascii((SCREEN_W - mw) / 2, 41, g_tmp_buf,
                      (g_focus_var == 0) ? COL_GOLD : COL_CYAN);
@@ -649,9 +657,9 @@ static void draw_solver_screen(void)
             fx += fw + 3;
         }
 
-        /* 4 full-width quadrant pills with degree ranges (y = 79..96) */
+        /* 4 full-width quadrant pills with exam-style theta ranges (y = 79..96) */
         static const char * const q_labels[4] = {
-            "Q1 0-90", "Q2 90-180", "Q3 180-270", "Q4 270-360"
+            "0<\xCE\xB8<90", "90<\xCE\xB8<180", "180<\xCE\xB8<270", "270<\xCE\xB8<360"
         };
         int qx = 6;
         for (int q = 1; q <= 4; q++) {
@@ -791,7 +799,7 @@ static void draw_solver_screen(void)
     }
 
     draw_result_box(res_top);
-    r_draw_fkeybar("Clr", "(-)", "E", f4_label, "Menu", "SOLVE");
+    r_draw_fkeybar("Clr", "(-)", "/", f4_label, "Menu", "SOLVE");
     dupdate();
 }
 
@@ -1062,7 +1070,7 @@ static void handle_solver_key(int k)
         input_push_char(in_idx, '.');
         return;
     }
-    if (k == KEY_DIV || k == KEY_FRAC) {
+    if (k == KEY_F3 || k == KEY_DIV || k == KEY_FRAC) {
         input_push_char(in_idx, '/');
         return;
     }
@@ -1070,7 +1078,7 @@ static void handle_solver_key(int k)
         input_push_char(in_idx, '-');
         return;
     }
-    if (k == KEY_F3 || k == KEY_EXP) {
+    if (k == KEY_EXP) {
         input_push_char(in_idx, 'E');
         return;
     }

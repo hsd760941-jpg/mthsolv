@@ -174,6 +174,9 @@ const char *mth_get_example(int tool_id, int mode_sel);
 const char *mth_get_var_desc(int tool_id, int mode_sel, int var_idx, int is_ar);
 void mth_build_echo(int tool_id, const char inputs[MTH_MAX_VARS][18],
                     int mode_sel, int quad_sel, char *out, int out_sz);
+void mth_build_echo_hl(int tool_id, const char inputs[MTH_MAX_VARS][18],
+                       int mode_sel, int quad_sel, int focus_var,
+                       char *out, int out_sz);
 
 /* Exact simplified fraction/radical formatter for S<->D toggle. */
 void mth_format_exact_trig(double v, char *out, int out_sz);
@@ -205,6 +208,7 @@ int mth_solve_exp_gen_ex(double a, double p, double q, double b, double r, doubl
                          char *err_out, int err_sz);
 int mth_solve_log_eq(double b, double a, double c, double k,
                      double *x_out, char *err_out, int err_sz);
+int mth_trig6_sign_ok(int func_id, int quad, double val);
 int mth_solve_trig6(int func_id, int quad, double val,
                     Trig6Res *res, char *err_out, int err_sz);
 int mth_solve_trig_eq(int func_id, double a, double b, double c,
