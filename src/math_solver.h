@@ -1,29 +1,34 @@
 #ifndef MTHSOLV_MATH_SOLVER_H
 #define MTHSOLV_MATH_SOLVER_H
 
-#define MTH_TOOL_COUNT   17
+#define MTH_TOOL_COUNT   18
 #define MTH_MAX_VARS      9
 #define MTH_MAX_RES_ROWS  6
 #define MTH_PI            3.14159265358979323846
 
 enum {
-    TOOL_SECANT    = 0,  /* [ف1] متوسط معدل التغير (نقطتان) */
-    TOOL_POLY      = 1,  /* [ف1] كثيرة الحدود (تعويض/تماثل/تغير) */
-    TOOL_QUAD      = 2,  /* [ف1] المعادلة التربيعية + العظمى/الصغرى */
-    TOOL_INTERVAL  = 3,  /* [ف1] محوّل الفترات ومجال الجذر */
-    TOOL_COMPOUND  = 4,  /* [ف2] الربح المركب */
-    TOOL_LOG       = 5,  /* [ف2] لوغاريتم بأي أساس */
-    TOOL_EXP_GEN   = 6,  /* [ف2] معادلة أسية شاملة */
-    TOOL_LOG_EQ    = 7,  /* [ف2] معادلة لوغاريتمية */
-    TOOL_TRIG6     = 8,  /* [ف3] الدوال المثلثية الـ6 + ضعف الزاوية */
-    TOOL_TRIG_EQ   = 9,  /* [ف3] حل المعادلة المثلثية */
-    TOOL_PARAB_V   = 10, /* [ف4] القطع المكافئ الرأسي (إدخال مباشر) */
-    TOOL_PARAB_H   = 11, /* [ف4] القطع المكافئ الأفقي (إدخال مباشر) */
-    TOOL_PARAB_REV = 12, /* [ف4] إيجاد معادلة القطع (الرأس والبؤرة) */
-    TOOL_DISC      = 13, /* [ف1] عدم الاتصال (متصلة/قفزي) */
-    TOOL_EVENODD   = 14, /* [ف1] زوجية وفردية والمقطع y */
-    TOOL_INV_ZERO  = 15, /* [ف1] المعكوس والأصفار والمجال */
-    TOOL_COMP      = 16  /* [ف1] تعويض وضرب وتركيب الدوال */
+    /* Chapter 1 (#1-#8) */
+    TOOL_SECANT    = 0,  /* [ف1] متوسط معدل التغير */
+    TOOL_POLY      = 1,  /* [ف1] كثيرة الحدود والتماثل ومعدل التغير */
+    TOOL_QUAD      = 2,  /* [ف1] المعادلة التربيعية والتكعيبية والقيمة القصوى */
+    TOOL_INTERVAL  = 3,  /* [ف1] محول الفترات والمجال الجذري والكسري */
+    TOOL_DISC      = 4,  /* [ف1] دراسة الاتصال وأنواع عدم الاتصال */
+    TOOL_EVENODD   = 5,  /* [ف1] الدالة الزوجية والفردية والمقطع */
+    TOOL_INV_ZERO  = 6,  /* [ف1] الدالة العكسية والأصفار والمجال */
+    TOOL_COMP      = 7,  /* [ف1] التعويض والضرب وتركيب الدوال */
+    /* Chapter 2 (#9-#12) */
+    TOOL_COMPOUND  = 8,  /* [ف2] الربح المركب */
+    TOOL_LOG       = 9,  /* [ف2] لوغاريتم لأي أساس */
+    TOOL_EXP_GEN   = 10, /* [ف2] المعادلة الأسية الشاملة */
+    TOOL_LOG_EQ    = 11, /* [ف2] المعادلة وتغيير أساس اللوغاريتم */
+    /* Chapter 3 (#13-#15) */
+    TOOL_TRIG6     = 12, /* [ف3] النسب المثلثية الست وضعف الزاوية */
+    TOOL_TRIG_EQ   = 13, /* [ف3] حل المعادلة المثلثية */
+    TOOL_TRIG_SIMP = 14, /* [ف3] مبسط المتطابقات المثلثية */
+    /* Chapter 4 (#16-#18) */
+    TOOL_PARAB_V   = 15, /* [ف4] القطع المكافئ الرأسي */
+    TOOL_PARAB_H   = 16, /* [ف4] القطع المكافئ الأفقي */
+    TOOL_PARAB_REV = 17  /* [ف4] معادلة القطع من الرأس والبؤرة */
 };
 
 enum {
@@ -63,8 +68,8 @@ typedef struct {
     char err_ar[96];
     int line_count;
     int two_col;
-    char lines_left[MTH_MAX_RES_ROWS][56];
-    char lines_right[MTH_MAX_RES_ROWS][56];
+    char lines_left[MTH_MAX_RES_ROWS][80];
+    char lines_right[MTH_MAX_RES_ROWS][80];
 } MathSolveOut;
 
 /* Structured numeric result structs for unit tests */
@@ -85,6 +90,12 @@ typedef struct {
     double xv, yv;
     int is_min;     /* 1 = min (a>0), 0 = max (a<0) */
 } QuadRes;
+
+typedef struct {
+    int    has_extrema; /* 1 = local max & min exist, 0 = none */
+    double max_x, max_y;
+    double min_x, min_y;
+} CubicExtRes;
 
 typedef struct {
     double vals[6];     /* sin, cos, tan, csc, sec, cot */
@@ -260,6 +271,8 @@ int mth_solve_pow_poly(double c1, double p1, double c2, double p2,
                        char *err_out, int err_sz);
 int mth_solve_quad(double a, double b, double c,
                    QuadRes *res, char *err_out, int err_sz);
+int mth_solve_cubic_extrema(double a, double b, double c, double d,
+                            CubicExtRes *res, char *err_out, int err_sz);
 int mth_solve_interval(int mode, double a, double b,
                        char *out_str, int out_sz, char *err_out, int err_sz);
 int mth_solve_interval_all(int mode, double a, double b,
@@ -281,6 +294,8 @@ int mth_solve_log_eq(double b, double a, double c, double k,
 int mth_solve_log_eq2(double a, double c, double d, double e,
                       double *x_out, double *arg_out, int *is_extraneous_out,
                       char *err_out, int err_sz);
+int mth_solve_log_findb(double n, double y,
+                        double *x_out, char *err_out, int err_sz);
 int mth_trig6_sign_ok(int func_id, int quad, double val);
 int mth_solve_trig6(int func_id, int quad, double val,
                     Trig6Res *res, char *err_out, int err_sz);

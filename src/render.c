@@ -79,6 +79,20 @@ static uint16_t next_math_glyph(const char **ps)
         *ps += 2;
         return 0x03B8;
     }
+    /* 2-byte UTF-8: mul (C3 97), div (C3 B7) */
+    if (c0 == 0xC3 && p[1] == 0x97) {
+        *ps += 2;
+        return 0x00D7;
+    }
+    if (c0 == 0xC3 && p[1] == 0xB7) {
+        *ps += 2;
+        return 0x00F7;
+    }
+    /* 3-byte UTF-8: sqrt (E2 88 9A), infinity (E2 88 9E) */
+    if (c0 == 0xE2 && p[1] == 0x88) {
+        if (p[2] == 0x9A) { *ps += 3; return 0x221A; }
+        if (p[2] == 0x9E) { *ps += 3; return 0x221E; }
+    }
     /* 3-byte UTF-8: != (E2 89 A0), <= (E2 89 A4), >= (E2 89 A5) */
     if (c0 == 0xE2 && p[1] == 0x89) {
         if (p[2] == 0xA0) { *ps += 3; return 0x2260; }

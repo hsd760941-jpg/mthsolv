@@ -1,5 +1,6 @@
 #include "math_solver.h"
 #include "numfmt.h"
+#include "trig_simp.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -14,10 +15,12 @@ static char g_inputs[MTH_MAX_VARS][18];
 static MathSolveOut g_out;
 static PolyRes      g_poly;
 static QuadRes      g_quad;
+static CubicExtRes  g_cub;
 static Trig6Res     g_trig;
 static TrigAngleRes g_tang;
 static TrigEqRes    g_teq;
 static TrigEqQuadRes g_teqq;
+static TrigSimpRes  g_ts;
 static ParabolaRes  g_par;
 
 static InvZeroRes   g_iz;
@@ -32,9 +35,9 @@ static CompRes      g_cr;
 static int          g_yint_def;
 static int          g_extr;
 static double       g_fx1, g_fx2, g_ms, g_arg;
-static char         g_f_int[56];
-static char         g_f_ineq[56];
-static char         g_f_set[56];
+static char         g_f_int[80];
+static char         g_f_ineq[80];
+static char         g_f_set[80];
 
 static void check_near(const char *name, double got, double exp_v, double tol)
 {
@@ -98,8 +101,8 @@ int main(void)
 {
     double v = 0.0, A = 0.0, I = 0.0;
 
-    /* 0. Verify all 17 chapter tags are clean ASCII & all Arabic labels BiDi-safe */
-    check_true("tool count 17", MTH_TOOL_COUNT == 17);
+    /* 0. Verify all 18 chapter tags are clean ASCII & all Arabic labels BiDi-safe */
+    check_true("tool count 18", MTH_TOOL_COUNT == 18);
     for (int i = 0; i < MTH_TOOL_COUNT; i++) {
         const MathToolDef *t = mth_get_tool(i);
         check_true("ascii chapter tag", t->chapter_tag && t->chapter_tag[0] == 'C');
@@ -188,13 +191,13 @@ int main(void)
 
     /* 4. Interval notation converter & root domain (modes 1..10) */
     check_true("int1", mth_solve_interval(1, 3, 0, g_buf, sizeof(g_buf), g_err, sizeof(g_err)));
-    check_str("int1 str", g_buf, "[3, inf)");
+    check_str("int1 str", g_buf, "[3, \xE2\x88\x9E)");
     check_true("int2", mth_solve_interval(2, 3, 0, g_buf, sizeof(g_buf), g_err, sizeof(g_err)));
-    check_str("int2 str", g_buf, "(3, inf)");
+    check_str("int2 str", g_buf, "(3, \xE2\x88\x9E)");
     check_true("int3", mth_solve_interval(3, -1, 0, g_buf, sizeof(g_buf), g_err, sizeof(g_err)));
-    check_str("int3 str", g_buf, "(-inf, -1]");
+    check_str("int3 str", g_buf, "(-\xE2\x88\x9E, -1]");
     check_true("int4", mth_solve_interval(4, 0, 0, g_buf, sizeof(g_buf), g_err, sizeof(g_err)));
-    check_str("int4 str", g_buf, "(-inf, 0)");
+    check_str("int4 str", g_buf, "(-\xE2\x88\x9E, 0)");
     check_true("int5", mth_solve_interval(5, 1, 4, g_buf, sizeof(g_buf), g_err, sizeof(g_err)));
     check_str("int5 str", g_buf, "[1, 4]");
     check_true("int6", mth_solve_interval(6, 1, 4, g_buf, sizeof(g_buf), g_err, sizeof(g_err)));
@@ -204,32 +207,32 @@ int main(void)
     check_true("int8", mth_solve_interval(8, -1, 6, g_buf, sizeof(g_buf), g_err, sizeof(g_err)));
     check_str("int8 str", g_buf, "(-1, 6]");
     check_true("int9", mth_solve_interval(9, -2, 5, g_buf, sizeof(g_buf), g_err, sizeof(g_err)));
-    check_str("int9 str", g_buf, "(-inf, -2) U (5, inf)");
+    check_str("int9 str", g_buf, "(-\xE2\x88\x9E, -2) U (5, \xE2\x88\x9E)");
     check_true("int10 pos", mth_solve_interval(10, 1, 2, g_buf, sizeof(g_buf), g_err, sizeof(g_err)));
-    check_str("int10 pos str", g_buf, "[-2, inf)");
+    check_str("int10 pos str", g_buf, "[-2, \xE2\x88\x9E)");
     check_true("int10 neg", mth_solve_interval(10, -2, 6, g_buf, sizeof(g_buf), g_err, sizeof(g_err)));
-    check_str("int10 neg str", g_buf, "(-inf, 3]");
+    check_str("int10 neg str", g_buf, "(-\xE2\x88\x9E, 3]");
     check_true("int10 a=0 guard", !mth_solve_interval(10, 0, 5, g_buf, sizeof(g_buf), g_err, sizeof(g_err)));
 
     /* 4b. Interval all 3 forms (Interval, Inequality, Set-builder) */
     {
-        check_true("int7 all", mth_solve_interval_all(7, -1, 6, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
+        check_true("int7 all", mth_solve_interval_all(7, -1, 6, g_f_int, 80, g_f_ineq, 80, g_f_set, 80, g_err, sizeof(g_err)));
         check_str("int7 all int",  g_f_int,  "[-1, 6)");
         check_str("int7 all ineq", g_f_ineq, "-1 <= x < 6");
         check_str("int7 all set",  g_f_set,  "{x | -1 <= x < 6, x in R}");
 
-        check_true("int9 all", mth_solve_interval_all(9, -2, 5, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
-        check_str("int9 all int",  g_f_int,  "(-inf, -2) U (5, inf)");
+        check_true("int9 all", mth_solve_interval_all(9, -2, 5, g_f_int, 80, g_f_ineq, 80, g_f_set, 80, g_err, sizeof(g_err)));
+        check_str("int9 all int",  g_f_int,  "(-\xE2\x88\x9E, -2) U (5, \xE2\x88\x9E)");
         check_str("int9 all ineq", g_f_ineq, "x < -2 or x > 5");
         check_str("int9 all set",  g_f_set,  "{x | x < -2 or x > 5, x in R}");
 
-        check_true("int10+ all", mth_solve_interval_all(10, 1, 2, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
-        check_str("int10+ all int",  g_f_int,  "[-2, inf)");
+        check_true("int10+ all", mth_solve_interval_all(10, 1, 2, g_f_int, 80, g_f_ineq, 80, g_f_set, 80, g_err, sizeof(g_err)));
+        check_str("int10+ all int",  g_f_int,  "[-2, \xE2\x88\x9E)");
         check_str("int10+ all ineq", g_f_ineq, "x >= -2");
         check_str("int10+ all set",  g_f_set,  "{x | x >= -2, x in R}");
 
-        check_true("int10- all", mth_solve_interval_all(10, -2, 6, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
-        check_str("int10- all int",  g_f_int,  "(-inf, 3]");
+        check_true("int10- all", mth_solve_interval_all(10, -2, 6, g_f_int, 80, g_f_ineq, 80, g_f_set, 80, g_err, sizeof(g_err)));
+        check_str("int10- all int",  g_f_int,  "(-\xE2\x88\x9E, 3]");
         check_str("int10- all ineq", g_f_ineq, "x <= 3");
         check_str("int10- all set",  g_f_set,  "{x | x <= 3, x in R}");
     }
@@ -307,24 +310,24 @@ int main(void)
     mth_format_exact_trig(0.5, g_buf, sizeof(g_buf));              check_str("ex 1/2", g_buf, "1/2");
     mth_format_exact_trig(0.8, g_buf, sizeof(g_buf));              check_str("ex 4/5", g_buf, "4/5");
     mth_format_exact_trig(-0.28, g_buf, sizeof(g_buf));            check_str("ex -7/25", g_buf, "-7/25");
-    mth_format_exact_trig(sqrt(3.0)/2.0, g_buf, sizeof(g_buf));    check_str("ex sqrt3/2", g_buf, "sqrt(3)/2");
-    mth_format_exact_trig(sqrt(3.0)/3.0, g_buf, sizeof(g_buf));    check_str("ex sqrt3/3", g_buf, "sqrt(3)/3");
-    mth_format_exact_trig(2.0*sqrt(3.0)/3.0, g_buf, sizeof(g_buf));check_str("ex 2sqrt3/3", g_buf, "2*sqrt(3)/3");
-    mth_format_exact_trig(sqrt(2.0)/2.0, g_buf, sizeof(g_buf));    check_str("ex sqrt2/2", g_buf, "sqrt(2)/2");
+    mth_format_exact_trig(sqrt(3.0)/2.0, g_buf, sizeof(g_buf));    check_str("ex sqrt3/2", g_buf, "\xE2\x88\x9A" "3/2");
+    mth_format_exact_trig(sqrt(3.0)/3.0, g_buf, sizeof(g_buf));    check_str("ex sqrt3/3", g_buf, "\xE2\x88\x9A" "3/3");
+    mth_format_exact_trig(2.0*sqrt(3.0)/3.0, g_buf, sizeof(g_buf));check_str("ex 2sqrt3/3", g_buf, "2*\xE2\x88\x9A" "3/3");
+    mth_format_exact_trig(sqrt(2.0)/2.0, g_buf, sizeof(g_buf));    check_str("ex sqrt2/2", g_buf, "\xE2\x88\x9A" "2/2");
     mth_format_exact_trig(-24.0/7.0, g_buf, sizeof(g_buf));        check_str("ex -24/7", g_buf, "-24/7");
-    mth_format_exact_trig(2.0*sqrt(2.0)/3.0, g_buf, sizeof(g_buf));check_str("ex 2sqrt2/3", g_buf, "2*sqrt(2)/3");
+    mth_format_exact_trig(2.0*sqrt(2.0)/3.0, g_buf, sizeof(g_buf));check_str("ex 2sqrt2/3", g_buf, "2*\xE2\x88\x9A" "2/3");
 
     clear_in(); set_in(0, "4/5");
     mth_solve_ui_lang(TOOL_TRIG6, g_inputs, TRIG_SIN, 1, 1, 0, &g_out);
     check_true("trig ui exact ok", g_out.ok && g_out.line_count == 6);
     check_str("trig ui exact sin",    g_out.lines_left[0],  "sin=4/5");
-    check_str("trig ui exact cos2t",  g_out.lines_right[3], "cos2t=-7/25");
-    check_str("trig ui exact tan2t",  g_out.lines_left[4],  "tan2t=-24/7");
-    check_str("trig ui exact tanhf",  g_out.lines_right[4], "tan(t/2)=1/2");
-    check_str("trig ui exact sinhf",  g_out.lines_left[5],  "sin(t/2)=sqrt(5)/5");
-    check_str("trig ui exact coshf",  g_out.lines_right[5], "cos(t/2)=2*sqrt(5)/5");
+    check_str("trig ui exact cos2t",  g_out.lines_right[3], "cos2\xCE\xB8=-7/25");
+    check_str("trig ui exact tan2t",  g_out.lines_left[4],  "tan2\xCE\xB8=-24/7");
+    check_str("trig ui exact tanhf",  g_out.lines_right[4], "tan(\xCE\xB8/2)=1/2");
+    check_str("trig ui exact sinhf",  g_out.lines_left[5],  "sin(\xCE\xB8/2)=\xE2\x88\x9A" "5/5");
+    check_str("trig ui exact coshf",  g_out.lines_right[5], "cos(\xCE\xB8/2)=2*\xE2\x88\x9A" "5/5");
     mth_solve_ui_lang(TOOL_TRIG6, g_inputs, TRIG_SIN, 1, 0, 0, &g_out);
-    check_str("trig ui dec tanhf",    g_out.lines_right[4], "tan(t/2)=0.5");
+    check_str("trig ui dec tanhf",    g_out.lines_right[4], "tan(\xCE\xB8/2)=0.5");
 
     /* 10. Trigonometric equation solver: a * f(t) + b = c in [0, 360) */
     check_true("teq sin ok", mth_solve_trig_eq(TEQ_SIN, 2, -1, 0, &g_teq, g_err, sizeof(g_err)));
@@ -414,15 +417,15 @@ int main(void)
         check_str("iz pos eq", g_iz.inv_eq, "f^-1(x) = (x + 3) / 2");
         check_str("iz pos zero", g_iz.zero_str, "x = 3/2 (1.5)");
         check_str("iz pos rat", g_iz.rat_dom, "R - {3/2}");
-        check_str("iz pos root", g_iz.root_dom, "[3/2, inf)");
-        check_str("iz pos droot", g_iz.den_root_dom, "(3/2, inf)");
+        check_str("iz pos root", g_iz.root_dom, "[3/2, \xE2\x88\x9E)");
+        check_str("iz pos droot", g_iz.den_root_dom, "(3/2, \xE2\x88\x9E)");
 
         check_true("iz neg ok", mth_solve_inv_zero(-2, 6, &g_iz, g_err, sizeof(g_err)));
         check_str("iz neg eq", g_iz.inv_eq, "f^-1(x) = (x - 6) / (-2)");
         check_str("iz neg zero", g_iz.zero_str, "x = 3");
         check_str("iz neg rat", g_iz.rat_dom, "R - {3}");
-        check_str("iz neg root", g_iz.root_dom, "(-inf, 3]");
-        check_str("iz neg droot", g_iz.den_root_dom, "(-inf, 3)");
+        check_str("iz neg root", g_iz.root_dom, "(-\xE2\x88\x9E, 3]");
+        check_str("iz neg droot", g_iz.den_root_dom, "(-\xE2\x88\x9E, 3)");
 
         check_true("iz a=0 guard", !mth_solve_inv_zero(0, 5, &g_iz, g_err, sizeof(g_err)));
     }
@@ -442,13 +445,13 @@ int main(void)
     /* 18. New F4 modes verification */
     {
         /* #4 modes 11, 12, 14 */
-        check_true("int11+", mth_solve_interval_all(11, 1, -3, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
-        check_str("int11+ str", g_f_int, "(3, inf)");
+        check_true("int11+", mth_solve_interval_all(11, 1, -3, g_f_int, 80, g_f_ineq, 80, g_f_set, 80, g_err, sizeof(g_err)));
+        check_str("int11+ str", g_f_int, "(3, \xE2\x88\x9E)");
         check_str("int11+ ineq", g_f_ineq, "x > 3");
-        check_true("int12", mth_solve_interval_all(12, 2, -6, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
+        check_true("int12", mth_solve_interval_all(12, 2, -6, g_f_int, 80, g_f_ineq, 80, g_f_set, 80, g_err, sizeof(g_err)));
         check_str("int12 str", g_f_int, "R - {3}");
-        check_true("int14", mth_solve_interval_all(14, 0, 0, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
-        check_str("int14 str", g_f_int, "(-inf, inf)");
+        check_true("int14", mth_solve_interval_all(14, 0, 0, g_f_int, 80, g_f_ineq, 80, g_f_set, 80, g_err, sizeof(g_err)));
+        check_str("int14 str", g_f_int, "(-\xE2\x88\x9E, \xE2\x88\x9E)");
 
         /* #4 mode 13: rational quadratic 1/(x^2 - 4) */
         clear_in(); set_in(0, "1"); set_in(1, "0"); set_in(2, "-4");
@@ -493,7 +496,7 @@ int main(void)
         check_true("inv root ok", mth_solve_inv_root(1, -2, 3, &g_irt, g_err, sizeof(g_err)));
         check_str("inv root eq", g_irt.inv_eq, "(x - 3)^2 + 2");
         check_str("inv root cond", g_irt.cond_str, "x >= 3");
-        check_str("inv root dom", g_irt.dom_str, "[2, inf)");
+        check_str("inv root dom", g_irt.dom_str, "[2, \xE2\x88\x9E)");
         check_str("inv root zero", g_irt.zero_str, "None");
     }
 
@@ -501,9 +504,9 @@ int main(void)
     {
         mth_format_exact_trig(-0.75, g_buf, sizeof(g_buf));
         check_str("ltr neg frac", g_buf, "-3/4");
-        check_true("ltr intv", mth_solve_interval_all(7, -3, 5, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
+        check_true("ltr intv", mth_solve_interval_all(7, -3, 5, g_f_int, 80, g_f_ineq, 80, g_f_set, 80, g_err, sizeof(g_err)));
         check_str("ltr intv str", g_f_int, "[-3, 5)");
-        check_true("ltr ineq", mth_solve_interval_all(2, -2, 0, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
+        check_true("ltr ineq", mth_solve_interval_all(2, -2, 0, g_f_int, 80, g_f_ineq, 80, g_f_set, 80, g_err, sizeof(g_err)));
         check_str("ltr ineq str", g_f_ineq, "x > -2");
         clear_in(); set_in(0, "-2"); set_in(1, "5"); set_in(2, "8");
         mth_solve_ui_lang(TOOL_PARAB_V, g_inputs, 0, 1, 0, 1, &g_out);
@@ -720,7 +723,7 @@ int main(void)
 
         /* #16 Mode 3 (POW): x^3 - 2, 2x^3 - 16, x^2 - 9 */
         check_true("inv pow cbrt ok", mth_solve_inv_pow(1, 3, -2, &g_ip, g_err, sizeof(g_err)));
-        check_str("inv pow cbrt eq", g_ip.inv_eq, "f^-1(x) = cbrt(x + 2)");
+        check_str("inv pow cbrt eq", g_ip.inv_eq, "f^-1(x) = \xC2\xB3\xE2\x88\x9A(x + 2)");
         check_str("inv pow cbrt z",  g_ip.zero_str, "x = 1.25992");
         check_true("inv pow 2x3-16 ok", mth_solve_inv_pow(2, 3, -16, &g_ip, g_err, sizeof(g_err)));
         check_str("inv pow 2x3-16 z", g_ip.zero_str, "x = 2");
@@ -796,29 +799,29 @@ int main(void)
         clear_in(); set_in(0, "-3/5");
         mth_solve_ui_lang(TOOL_TRIG6, g_inputs, TRIG_COS, 3, 1, 0, &g_out);
         check_true("half Q3 ui ok", g_out.ok && g_out.line_count == 6);
-        check_str("half Q3 ui sin", g_out.lines_left[5],  "sin(t/2)=2*sqrt(5)/5");
-        check_str("half Q3 ui cos", g_out.lines_right[5], "cos(t/2)=-sqrt(5)/5");
-        check_str("half Q3 ui tan", g_out.lines_right[4], "tan(t/2)=-2");
+        check_str("half Q3 ui sin", g_out.lines_left[5],  "sin(\xCE\xB8/2)=2*\xE2\x88\x9A" "5/5");
+        check_str("half Q3 ui cos", g_out.lines_right[5], "cos(\xCE\xB8/2)=-\xE2\x88\x9A" "5/5");
+        check_str("half Q3 ui tan", g_out.lines_right[4], "tan(\xCE\xB8/2)=-2");
 
         /* 24b. #9 Exact 15-degree multiple angle mode (ANG) */
         check_true("ang 105 ok", mth_solve_trig_angle(105.0, &g_tang, g_err, sizeof(g_err)));
         check_true("ang 105 meta", g_tang.is_exact_15 == 1 && g_tang.quad == 2 && g_tang.ref_deg == 75);
-        check_str("ang 105 sin", g_tang.exact_str[0], "(sqrt(6)+sqrt(2))/4");
-        check_str("ang 105 cos", g_tang.exact_str[1], "(sqrt(2)-sqrt(6))/4");
-        check_str("ang 105 tan", g_tang.exact_str[2], "-2-sqrt(3)");
-        check_str("ang 105 cot", g_tang.exact_str[5], "sqrt(3)-2");
+        check_str("ang 105 sin", g_tang.exact_str[0], "(\xE2\x88\x9A" "6+\xE2\x88\x9A" "2)/4");
+        check_str("ang 105 cos", g_tang.exact_str[1], "(\xE2\x88\x9A" "2-\xE2\x88\x9A" "6)/4");
+        check_str("ang 105 tan", g_tang.exact_str[2], "-2-\xE2\x88\x9A" "3");
+        check_str("ang 105 cot", g_tang.exact_str[5], "\xE2\x88\x9A" "3-2");
         check_near("ang 105 sin val", g_tang.vals[0], (sqrt(6.0) + sqrt(2.0)) / 4.0, 1e-9);
         check_near("ang 105 cos val", g_tang.vals[1], (sqrt(2.0) - sqrt(6.0)) / 4.0, 1e-9);
 
         check_true("ang 15 ok", mth_solve_trig_angle(15.0, &g_tang, g_err, sizeof(g_err)));
-        check_str("ang 15 sin", g_tang.exact_str[0], "(sqrt(6)-sqrt(2))/4");
-        check_str("ang 15 tan", g_tang.exact_str[2], "2-sqrt(3)");
+        check_str("ang 15 sin", g_tang.exact_str[0], "(\xE2\x88\x9A" "6-\xE2\x88\x9A" "2)/4");
+        check_str("ang 15 tan", g_tang.exact_str[2], "2-\xE2\x88\x9A" "3");
 
         check_true("ang -15 ok", mth_solve_trig_angle(-15.0, &g_tang, g_err, sizeof(g_err)));
         check_near("ang -15 norm", g_tang.deg_norm, 345.0, 1e-9);
-        check_str("ang -15 sin", g_tang.exact_str[0], "(sqrt(2)-sqrt(6))/4");
-        check_str("ang -15 cos", g_tang.exact_str[1], "(sqrt(6)+sqrt(2))/4");
-        check_str("ang -15 tan", g_tang.exact_str[2], "sqrt(3)-2");
+        check_str("ang -15 sin", g_tang.exact_str[0], "(\xE2\x88\x9A" "2-\xE2\x88\x9A" "6)/4");
+        check_str("ang -15 cos", g_tang.exact_str[1], "(\xE2\x88\x9A" "6+\xE2\x88\x9A" "2)/4");
+        check_str("ang -15 tan", g_tang.exact_str[2], "\xE2\x88\x9A" "3-2");
 
         check_true("ang 180 ok", mth_solve_trig_angle(180.0, &g_tang, g_err, sizeof(g_err)));
         check_true("ang 180 axis", g_tang.is_exact_15 == 1 && g_tang.quad == 0);
@@ -833,7 +836,7 @@ int main(void)
         clear_in(); set_in(0, "105");
         mth_solve_ui_lang(TOOL_TRIG6, g_inputs, TRIG_ANG, 1, 1, 0, &g_out);
         check_true("ang ui exact ok", g_out.ok && g_out.line_count == 4);
-        check_str("ang ui exact sin", g_out.lines_left[0], "sin=(sqrt(6)+sqrt(2))/4");
+        check_str("ang ui exact sin", g_out.lines_left[0], "sin=(\xE2\x88\x9A" "6+\xE2\x88\x9A" "2)/4");
         check_str("ang ui exact tag", g_out.lines_right[3], "S<->D: Exact");
 
         /* 24c. #10 Quadratic trig equations + theta/degree symbols */
@@ -975,7 +978,7 @@ int main(void)
                 check_true("single-mode tool returns 0", mc == 0);
             }
         }
-        check_true("13 multi-mode tools", multi_cnt == 13);
+        check_true("14 multi-mode tools", multi_cnt == 14);
         check_true("#4 has 14 modes", mth_get_mode_count(TOOL_INTERVAL) == 14);
 
         /* #3 Quadratic explicit Arabic labels (a > 0 min & a < 0 max) */
@@ -1003,6 +1006,126 @@ int main(void)
         check_str("comp ui ar r2", g_out.lines_right[2], "ناتج الضرب");
         check_str("comp ui ar r3", g_out.lines_right[3], "صيغة التركيب");
         for (int i = 0; i < 4; i++) check_arabic_safe("comp ar", g_out.lines_right[i]);
+    }
+
+    /* 26. 18-Tool Release: Chapter Order, Poly Hints/Echo, Cubic Extrema, Even/Odd Full AR,
+           Log FINDB, Trig Identity Simplifier (all 10 exam identities + edge cases), Glyph Checks */
+    {
+        /* 26a. Exact exam-chapter ordering (1..18) */
+        check_true("ord Ch1 #1",  TOOL_SECANT == 0);
+        check_true("ord Ch1 #2",  TOOL_POLY == 1);
+        check_true("ord Ch1 #3",  TOOL_QUAD == 2);
+        check_true("ord Ch1 #4",  TOOL_INTERVAL == 3);
+        check_true("ord Ch1 #5",  TOOL_DISC == 4);
+        check_true("ord Ch1 #6",  TOOL_EVENODD == 5);
+        check_true("ord Ch1 #7",  TOOL_INV_ZERO == 6);
+        check_true("ord Ch1 #8",  TOOL_COMP == 7);
+        check_true("ord Ch2 #9",  TOOL_COMPOUND == 8);
+        check_true("ord Ch2 #10", TOOL_LOG == 9);
+        check_true("ord Ch2 #11", TOOL_EXP_GEN == 10);
+        check_true("ord Ch2 #12", TOOL_LOG_EQ == 11);
+        check_true("ord Ch3 #13", TOOL_TRIG6 == 12);
+        check_true("ord Ch3 #14", TOOL_TRIG_EQ == 13);
+        check_true("ord Ch3 #15", TOOL_TRIG_SIMP == 14);
+        check_true("ord Ch4 #16", TOOL_PARAB_V == 15);
+        check_true("ord Ch4 #17", TOOL_PARAB_H == 16);
+        check_true("ord Ch4 #18", TOOL_PARAB_REV == 17);
+
+        /* 26b. Tool #2 Arabic hints & POW echo omitting zero-coeff terms */
+        check_str("poly x1 hint", mth_get_tool(TOOL_POLY)->vars[4].label_ar, "بداية الفترة");
+        check_str("poly x2 hint", mth_get_tool(TOOL_POLY)->vars[5].label_ar, "نهاية الفترة اختياري");
+        clear_in();
+        set_in(0, "2"); set_in(1, "4");
+        set_in(2, "0"); set_in(3, "0");
+        set_in(4, "-3"); set_in(5, "2");
+        set_in(6, "5");
+        mth_build_echo(TOOL_POLY, g_inputs, 1, 1, g_buf, sizeof(g_buf));
+        check_true("poly pow echo no 0x", strstr(g_buf, "0x^") == NULL && strstr(g_buf, "+0x") == NULL);
+        clear_in();
+        mth_build_echo(TOOL_POLY, g_inputs, 1, 1, g_buf, sizeof(g_buf));
+        check_true("poly pow echo all-zero", strstr(g_buf, "f(x)=0") != NULL || strcmp(g_buf, "0") == 0);
+        mth_build_echo(TOOL_EVENODD, g_inputs, 1, 1, g_buf, sizeof(g_buf));
+        check_true("eo pow echo no 0x", strstr(g_buf, "0x^") == NULL);
+
+        /* 26c. Tool #3 Cubic local extrema */
+        check_true("cub ext ok", mth_solve_cubic_extrema(1, -3, 0, 2, &g_cub, g_err, sizeof(g_err)));
+        check_true("cub ext has", g_cub.has_extrema == 1);
+        check_near("cub max x", g_cub.max_x, 0.0, 1e-9);
+        check_near("cub max y", g_cub.max_y, 2.0, 1e-9);
+        check_near("cub min x", g_cub.min_x, 2.0, 1e-9);
+        check_near("cub min y", g_cub.min_y, -2.0, 1e-9);
+
+        clear_in(); set_in(0, "1"); set_in(1, "-3"); set_in(2, "0"); set_in(3, "2");
+        mth_solve_ui_lang(TOOL_QUAD, g_inputs, 1, 1, 0, 1, &g_out);
+        check_true("cub ui ok", g_out.ok && g_out.line_count == 2);
+        check_str("cub ui r0", g_out.lines_right[0], "قيمة عظمى محلية");
+        check_str("cub ui r1", g_out.lines_right[1], "قيمة صغرى محلية");
+        check_arabic_safe("cub ui r0 ar", g_out.lines_right[0]);
+        check_arabic_safe("cub ui r1 ar", g_out.lines_right[1]);
+
+        check_true("cub none ok", mth_solve_cubic_extrema(1, 0, 1, 0, &g_cub, g_err, sizeof(g_err)));
+        check_true("cub none flag", g_cub.has_extrema == 0);
+        clear_in(); set_in(0, "1"); set_in(1, "0"); set_in(2, "1"); set_in(3, "0");
+        mth_solve_ui_lang(TOOL_QUAD, g_inputs, 1, 1, 0, 1, &g_out);
+        check_true("cub none ui ok", g_out.ok && g_out.line_count == 1);
+        check_str("cub none ui r0", g_out.lines_right[0], "لا توجد قيم قصوى محلية");
+        check_arabic_safe("cub none ui ar", g_out.lines_right[0]);
+
+        /* 26d. Tool #6 complete Arabic even-symmetry label (no truncation) */
+        clear_in(); set_in(1, "2"); set_in(3, "-3"); set_in(5, "5");
+        mth_solve_ui_lang(TOOL_EVENODD, g_inputs, 0, 1, 0, 1, &g_out);
+        check_true("eo6 even ui ok", g_out.ok);
+        check_str("eo6 even full ar", g_out.lines_right[0], "دالة زوجية متماثلة حول المحور الصادي");
+        check_arabic_safe("eo6 even ar safe", g_out.lines_right[0]);
+
+        /* 26e. Tool #12 FINDB: log_x(n) = y -> x = n^(1/y) */
+        check_true("findb 64,3", mth_solve_log_findb(64, 3, &v, g_err, sizeof(g_err)));
+        check_near("findb 64,3 val", v, 4.0, 1e-9);
+        check_true("findb 81,4", mth_solve_log_findb(81, 4, &v, g_err, sizeof(g_err)));
+        check_near("findb 81,4 val", v, 3.0, 1e-9);
+        check_true("findb n<=0", !mth_solve_log_findb(-8, 3, &v, g_err, sizeof(g_err)));
+        check_true("findb y==0", !mth_solve_log_findb(9, 0, &v, g_err, sizeof(g_err)));
+        check_true("findb n==1", !mth_solve_log_findb(1, 2, &v, g_err, sizeof(g_err)));
+        check_arabic_safe("findb err ar", g_err);
+
+        clear_in(); set_in(0, "64"); set_in(1, "3");
+        mth_solve_ui_lang(TOOL_LOG_EQ, g_inputs, 4, 1, 0, 1, &g_out);
+        check_true("findb ui ok", g_out.ok);
+        check_str("findb ui val", g_out.lines_left[0], "x = 4");
+        check_arabic_safe("findb ui ar", g_out.lines_right[0]);
+
+        /* 26f. Tool #15 Trig Identity Simplifier: all 10 exam review identities + extras */
+        static const char *ts_cases[][2] = {
+            { "cos(\xCE\xB8+90)",                          "-sin(\xCE\xB8)" },
+            { "tan(-\xCE\xB8)",                            "-tan(\xCE\xB8)" },
+            { "sin(\xCE\xB8)(1+cot\xC2\xB2(\xCE\xB8))",    "csc(\xCE\xB8)" },
+            { "sin(\xCE\xB8)/cos(\xCE\xB8)",               "tan(\xCE\xB8)" },
+            { "tan\xC2\xB2(\xCE\xB8)(cot\xC2\xB2(\xCE\xB8)-cos\xC2\xB2(\xCE\xB8))", "cos\xC2\xB2(\xCE\xB8)" },
+            { "cot(\xCE\xB8)(cot(\xCE\xB8)+tan(\xCE\xB8))","csc\xC2\xB2(\xCE\xB8)" },
+            { "tan(\xCE\xB8)*csc(\xCE\xB8)",               "sec(\xCE\xB8)" },
+            { "1/sin(\xCE\xB8)",                           "csc(\xCE\xB8)" },
+            { "sec(\xCE\xB8)*cot(\xCE\xB8)*cos(\xCE\xB8)", "cot(\xCE\xB8)" },
+            { "(cot(\xCE\xB8)*sin(\xCE\xB8))/cos\xC2\xB2(\xCE\xB8)", "sec(\xCE\xB8)" },
+            { "sin\xC2\xB2(\xCE\xB8)+cos\xC2\xB2(\xCE\xB8)", "1" },
+            { "2sin(\xCE\xB8)cos(\xCE\xB8)",               "sin(2\xCE\xB8)" }
+        };
+        for (int ti = 0; ti < 12; ti++) {
+            trig_simp_solve(ts_cases[ti][0], &g_ts);
+            check_true("ts ok", g_ts.ok && g_ts.matched);
+            check_str("ts sym", g_ts.sym_out, ts_cases[ti][1]);
+        }
+        trig_simp_solve("sin(+", &g_ts);
+        check_true("ts syntax err", !g_ts.ok);
+        check_arabic_safe("ts err ar", g_ts.err_ar);
+
+        trig_simp_solve("sin(\xCE\xB8)+3", &g_ts);
+        check_true("ts numeric fallback", g_ts.ok && !g_ts.matched);
+        check_near("ts fallback val37", g_ts.val_37, sin(37.0 * MTH_PI / 180.0) + 3.0, 1e-9);
+
+        /* 26g. Native math glyphs check (no raw sqrt(/cbrt(/inf in display outputs) */
+        check_true("no raw sqrt in #13", strstr(g_tang.exact_str[0], "sqrt(") == NULL);
+        check_true("no raw cbrt in #7",  strstr(g_ip.inv_eq, "cbrt(") == NULL);
+        check_true("no raw inf in #4",   strstr(g_f_int, "inf") == NULL);
     }
 
     printf("test_solvers summary: %d passed, %d failed\n", g_pass, g_fail);

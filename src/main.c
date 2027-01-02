@@ -3,7 +3,9 @@
 #include "config.h"
 #include "defs.h"
 #include "math_solver.h"
+#include "numfmt.h"
 #include "render.h"
+#include "trig_simp.h"
 #include <gint/display.h>
 #include <gint/keyboard.h>
 #include <gint/keycodes.h>
@@ -48,6 +50,69 @@ static int g_defs_scroll = 0;
 static char g_hdr_buf[64];
 static char g_tmp_buf[96];
 static char g_echo_buf[96];
+
+/* Tool #15: Trig Identity Simplifier state in static BSS */
+static char        g_ts_expr[TS_MAX_EXPR];
+static int         g_ts_len = 0;
+static uint8_t     g_ts_tok_lens[48];
+static int         g_ts_tok_cnt = 0;
+static int         g_ts_pal_page = 0;
+static int         g_ts_pal_sel = 0;
+static int         g_ts_has_res = 0;
+static TrigSimpRes g_ts_res;
+
+static const char * const g_ts_pal[3][10] = {
+    {
+        "csc(\xCE\xB8)", "sec(\xCE\xB8)", "cot(\xCE\xB8)",
+        "sin\xC2\xB2(\xCE\xB8)", "cos\xC2\xB2(\xCE\xB8)",
+        "tan\xC2\xB2(\xCE\xB8)", "csc\xC2\xB2(\xCE\xB8)", "sec\xC2\xB2(\xCE\xB8)",
+        "cot\xC2\xB2(\xCE\xB8)", "\xCE\xB8"
+    },
+    {
+        "sin(-\xCE\xB8)", "cos(-\xCE\xB8)", "tan(-\xCE\xB8)",
+        "sin(90-\xCE\xB8)", "cos(90-\xCE\xB8)",
+        "tan(90-\xCE\xB8)", "sin(\xCE\xB8+90)", "cos(\xCE\xB8+90)",
+        "tan(\xCE\xB8+90)", "sin(2\xCE\xB8)"
+    },
+    {
+        "sin(", "cos(", "tan(", "csc(", "sec(",
+        "cot(", "cos(2\xCE\xB8)", "90", "180", "2\xCE\xB8"
+    }
+};
+
+static void ts_clear(void)
+{
+    g_ts_expr[0] = '\0';
+    g_ts_len = 0;
+    g_ts_tok_cnt = 0;
+    g_ts_has_res = 0;
+    g_ts_res.ok = 0;
+    g_ts_res.matched = 0;
+    g_ts_res.sym_out[0] = '\0';
+    g_ts_res.err_ar[0] = '\0';
+}
+
+static void ts_push_tok(const char *tok)
+{
+    if (!tok || tok[0] == '\0') return;
+    int tlen = (int)strlen(tok);
+    if (g_ts_len + tlen >= TS_MAX_EXPR - 1) return;
+    if (g_ts_tok_cnt >= 48) return;
+    for (int i = 0; i < tlen; i++) g_ts_expr[g_ts_len++] = tok[i];
+    g_ts_expr[g_ts_len] = '\0';
+    g_ts_tok_lens[g_ts_tok_cnt++] = (uint8_t)tlen;
+    g_ts_has_res = 0;
+}
+
+static void ts_pop_tok(void)
+{
+    if (g_ts_tok_cnt <= 0) return;
+    int tlen = (int)g_ts_tok_lens[--g_ts_tok_cnt];
+    if (tlen > g_ts_len) tlen = g_ts_len;
+    g_ts_len -= tlen;
+    g_ts_expr[g_ts_len] = '\0';
+    g_ts_has_res = 0;
+}
 
 static void copy_small(char *dst, int dst_sz, const char *src)
 {
@@ -116,6 +181,11 @@ static void open_tool(int tool_id)
     if (tool_id == TOOL_INTERVAL) g_mode_sel = 1;
     else g_mode_sel = 0;
     clear_inputs();
+    if (tool_id == TOOL_TRIG_SIMP) {
+        g_ts_pal_page = 0;
+        g_ts_pal_sel = 0;
+        ts_clear();
+    }
     g_screen = SCREEN_SOLVER;
 }
 
@@ -264,23 +334,24 @@ static void draw_scrollbar(int top_idx, int max_top, int vis, int y_top, int hei
 }
 
 static const char * const g_tools_en[MTH_TOOL_COUNT] = {
-    "Avg Rate of Change",
-    "Polynomial Eval/Sym",
-    "Quadratic & Vertex",
-    "Intervals & Domain",
-    "Compound Interest",
-    "Log Any Base",
-    "Exponential Eq",
-    "Log Eq / Eval / Base",
-    "6 Trig + Double Ang",
-    "Solve Trig Eq",
-    "Vert. Parabola",
-    "Horiz. Parabola",
-    "Parabola from V & F",
-    "Discontinuity",
-    "Even/Odd & y-Int",
-    "Inverse & Zero",
-    "Eval, Mult & Comp"
+    [TOOL_SECANT]    = "Avg Rate of Change",
+    [TOOL_POLY]      = "Polynomial Eval/Sym",
+    [TOOL_QUAD]      = "Quad/Cubic & Extrema",
+    [TOOL_INTERVAL]  = "Intervals & Domain",
+    [TOOL_DISC]      = "Discontinuity",
+    [TOOL_EVENODD]   = "Even/Odd & y-Int",
+    [TOOL_INV_ZERO]  = "Inverse & Zero",
+    [TOOL_COMP]      = "Eval, Mult & Comp",
+    [TOOL_COMPOUND]  = "Compound Interest",
+    [TOOL_LOG]       = "Log Any Base",
+    [TOOL_EXP_GEN]   = "Exponential Eq",
+    [TOOL_LOG_EQ]    = "Log Eq / Eval / Base",
+    [TOOL_TRIG6]     = "6 Trig + Double/Half",
+    [TOOL_TRIG_EQ]   = "Solve Trig Eq",
+    [TOOL_TRIG_SIMP] = "Trig Identity Simp.",
+    [TOOL_PARAB_V]   = "Vert. Parabola",
+    [TOOL_PARAB_H]   = "Horiz. Parabola",
+    [TOOL_PARAB_REV] = "Parabola from V & F"
 };
 
 static const char * const g_ch_titles_en[MTH_CH_COUNT] = {
@@ -322,13 +393,16 @@ static int solver_var_count(void)
     if (g_active_tool == TOOL_POLY) {
         return (g_mode_sel == 1) ? 9 : 6;
     }
+    if (g_active_tool == TOOL_QUAD) {
+        return (g_mode_sel == 1) ? 4 : 3;
+    }
     if (g_active_tool == TOOL_INTERVAL) {
         if (g_mode_sel == 13) return 3;
         if (g_mode_sel == 14) return 0;
         if (g_mode_sel >= 1 && g_mode_sel <= 4) return 1;
         return 2;
     }
-    if (g_active_tool == TOOL_LOG_EQ)    return (g_mode_sel == 1 || g_mode_sel == 2) ? 2 : 4;
+    if (g_active_tool == TOOL_LOG_EQ)    return (g_mode_sel == 1 || g_mode_sel == 2 || g_mode_sel == 4) ? 2 : 4;
     if (g_active_tool == TOOL_PARAB_REV) return (g_mode_sel >= 1) ? 3 : 4;
     if (g_active_tool == TOOL_DISC) {
         if (g_mode_sel == 1) return 6;
@@ -385,11 +459,16 @@ static const char *solver_var_sym(int idx)
         static const char * const s[9] = { "c1", "p1", "c2", "p2", "c3", "p3", "k", "x1", "x2" };
         return s[idx];
     }
+    if (g_active_tool == TOOL_QUAD && g_mode_sel == 1) {
+        static const char * const s[4] = { "a", "b", "c", "d" };
+        return s[idx];
+    }
     if (g_active_tool == TOOL_LOG_EQ) {
         if (g_mode_sel == 3) {
             static const char * const s[4] = { "a", "c", "d", "e" };
             return s[idx];
         }
+        if (g_mode_sel == 4) return (idx == 0) ? "n" : "y";
         if (g_mode_sel >= 1) return (idx == 0) ? "b" : "x";
     }
     if ((g_active_tool == TOOL_PARAB_V || g_active_tool == TOOL_PARAB_H) && g_mode_sel == 1) {
@@ -445,6 +524,12 @@ static const char *solver_var_hint_sym(int idx)
         if (idx == 2) return "c:x";
     }
     if (g_active_tool == TOOL_QUAD) {
+        if (g_mode_sel == 1) {
+            if (idx == 0) return "a:x^3";
+            if (idx == 1) return "b:x^2";
+            if (idx == 2) return "c:x";
+            return "d";
+        }
         if (idx == 0) return "a:x^2";
         if (idx == 1) return "b:x";
     }
@@ -506,6 +591,9 @@ static const char *solver_var_def_hint(int idx)
         static const char * const h[9] = { "0", "4", "0", "2", "0", "1", "0", NULL, "opt" };
         return h[idx];
     }
+    if (g_active_tool == TOOL_QUAD && g_mode_sel == 1) {
+        return (idx == 0) ? NULL : "0";
+    }
     if (g_active_tool == TOOL_EVENODD && g_mode_sel == 1) {
         static const char * const h[7] = { "0", "4", "0", "2", "0", "1", "0" };
         return h[idx];
@@ -549,12 +637,12 @@ static void draw_home(void)
         "التعاريف والنظري بالفصول"
     };
     static const char * const titles_en[3] = {
-        "Math Solvers (17)",
+        "Math Solvers (18)",
         "Formula Cards by Chapter",
         "Definitions & Theory"
     };
     static const char * const subs[3] = {
-        "17 tools: Poly, Quad, Disc, Comp, Trig, Parab",
+        "18 tools: Ch1-Ch4 incl. Trig Simplifier",
         "9 embedded cards (Ch1 - Ch4)  [F2 direct]",
         "Study rules & definitions (Ch1 - Ch4)"
     };
@@ -885,8 +973,103 @@ static void draw_mode_picker_overlay(void)
     r_draw_ascii(x0 + (x1 - x0 + 1 - fw) / 2, fy0 + 1, fhint, COL_TEXT_DIM);
 }
 
+static void draw_trig_simp_screen(void)
+{
+    int ar = app_is_arabic();
+    int dir = ar ? 2 : 1;
+    const MathToolDef *t = mth_get_tool(TOOL_TRIG_SIMP);
+
+    r_clear();
+    copy_small(g_hdr_buf, sizeof(g_hdr_buf), t->chapter_tag);
+    cat_small(g_hdr_buf, sizeof(g_hdr_buf), " #15");
+    r_draw_header(m_tool_title(TOOL_TRIG_SIMP), g_hdr_buf);
+
+    /* Gold concrete exam example (y = 22..38) */
+    const char *ex = mth_get_example(TOOL_TRIG_SIMP, 0);
+    r_draw_box(6, 22, SCREEN_W - 7, 38, COL_CARD_BG, COL_CARD_BORDER);
+    r_draw_ascii_clipped(10, 22, SCREEN_W - 8, ex, COL_GOLD_DIM);
+
+    /* Expression input box (y = 40..62) */
+    r_draw_box(6, 40, SCREEN_W - 7, 62, COL_INPUT_ACT, COL_INPUT_FOCUS);
+    int avail_w = SCREEN_W - 24;
+    const char *vis = g_ts_expr;
+    while (vis[0] != '\0' && vis[1] != '\0' && r_measure_ascii(vis) > avail_w) {
+        vis++;
+        while (((unsigned char)vis[0] & 0xC0) == 0x80) vis++;
+    }
+    int ex_end = 12;
+    if (vis[0] != '\0') {
+        ex_end = r_draw_ascii_clipped(12, 43, SCREEN_W - 12, vis, COL_TEXT);
+    }
+    if (ex_end + 2 < SCREEN_W - 10) {
+        drect(ex_end + 1, 44, ex_end + 2, 58, COL_GOLD);
+    }
+
+    /* Quick-insert 5x2 palette grid (y = 66..106) */
+    int chip_w = 74;
+    int chip_gap = 3;
+    for (int i = 0; i < 10; i++) {
+        int row = i / 5;
+        int col = i % 5;
+        int x0 = 6 + col * (chip_w + chip_gap);
+        int y0 = 66 + row * 20;
+        int x1 = x0 + chip_w;
+        int y1 = y0 + 18;
+        int sel = (i == g_ts_pal_sel);
+        r_draw_box(x0, y0, x1, y1,
+                   sel ? COL_SEL_GREEN : COL_CARD_BG,
+                   sel ? COL_GOLD : COL_BORDER);
+        const char *lbl = g_ts_pal[g_ts_pal_page][i];
+        int lw = r_measure_ascii(lbl);
+        int lx = x0 + (chip_w + 1 - lw) / 2;
+        if (lx < x0 + 2) lx = x0 + 2;
+        r_draw_ascii_clipped(lx, y0 + 1, x1 - 2, lbl, sel ? COL_GOLD : COL_CYAN);
+    }
+
+    /* Result box (y = 110..203) */
+    int top_y = 110, bot_y = 203;
+    if (!g_ts_has_res) {
+        r_draw_box(6, top_y, SCREEN_W - 7, bot_y, COL_CARD_BG, COL_BORDER);
+        const char *h = ar ? "ابن العبارة ثم اضغط زر الحل" : "Build trig expr, press EXE or F6";
+        r_draw_text_box(12, SCREEN_W - 12, top_y + 28, h, strlen(h), COL_TEXT_DIM, top_y, bot_y, dir);
+        copy_small(g_tmp_buf, sizeof(g_tmp_buf), "Keys: sin cos tan x^2 ( ) +-*/ | Tab ");
+        append_int_ascii(g_tmp_buf, sizeof(g_tmp_buf), g_ts_pal_page + 1);
+        cat_small(g_tmp_buf, sizeof(g_tmp_buf), "/3");
+        int hw = r_measure_ascii(g_tmp_buf);
+        r_draw_ascii_clipped((SCREEN_W - hw) / 2, top_y + 54, SCREEN_W - 10, g_tmp_buf, COL_CYAN);
+    } else if (!g_ts_res.ok) {
+        r_draw_box(6, top_y, SCREEN_W - 7, bot_y, COL_ERR_BG, COL_ERR_BORDER);
+        const char *em = ar ? g_ts_res.err_ar : "Expression syntax error";
+        r_draw_text_box(12, SCREEN_W - 12, top_y + 38, em, strlen(em), COL_ERR_TEXT, top_y, bot_y, dir);
+    } else if (g_ts_res.matched) {
+        r_draw_box(6, top_y, SCREEN_W - 7, bot_y, COL_RES_BG, COL_RES_BORDER);
+        const char *hdr = ar ? "أبسط صورة" : "Simplified";
+        r_draw_text_box(12, SCREEN_W - 14, top_y + 16, hdr, strlen(hdr), COL_GOLD, top_y, bot_y, dir);
+        int sw = r_measure_ascii(g_ts_res.sym_out);
+        int sx = 18;
+        if (sw < SCREEN_W - 36) sx = (SCREEN_W - sw) / 2;
+        r_draw_ascii_clipped(sx, top_y + 46, SCREEN_W - 12, g_ts_res.sym_out, COL_RES_TEXT);
+    } else {
+        r_draw_box(6, top_y, SCREEN_W - 7, bot_y, COL_RES_BG, COL_RES_BORDER);
+        const char *hdr = ar ? "قيمة عددية عند الزاوية" : "Value at 37 deg";
+        r_draw_text_box(12, SCREEN_W - 14, top_y + 16, hdr, strlen(hdr), COL_GOLD, top_y, bot_y, dir);
+        copy_small(g_tmp_buf, sizeof(g_tmp_buf), "@37\xC2\xB0 = ");
+        format_double(g_ts_res.val_37, g_echo_buf, sizeof(g_echo_buf));
+        cat_small(g_tmp_buf, sizeof(g_tmp_buf), g_echo_buf);
+        int vw = r_measure_ascii(g_tmp_buf);
+        r_draw_ascii_clipped((SCREEN_W - vw) / 2, top_y + 46, SCREEN_W - 12, g_tmp_buf, COL_RES_TEXT);
+    }
+
+    r_draw_fkeybar("Ins", "Tab", "\xCE\xB8", "Clr", "Menu", "SOLVE");
+    dupdate();
+}
+
 static void draw_solver_screen(void)
 {
+    if (g_active_tool == TOOL_TRIG_SIMP) {
+        draw_trig_simp_screen();
+        return;
+    }
     int ar = app_is_arabic();
     int dir = ar ? 2 : 1;
     const MathToolDef *t = mth_get_tool(g_active_tool);
@@ -1048,11 +1231,7 @@ static void draw_solver_screen(void)
         draw_echo_strip(81);
         res_top = 99;
     } else {
-        if (g_active_tool == TOOL_SECANT || g_active_tool == TOOL_POLY ||
-            g_active_tool == TOOL_LOG_EQ || g_active_tool == TOOL_PARAB_V ||
-            g_active_tool == TOOL_PARAB_H || g_active_tool == TOOL_PARAB_REV ||
-            g_active_tool == TOOL_DISC || g_active_tool == TOOL_EVENODD ||
-            g_active_tool == TOOL_INV_ZERO || g_active_tool == TOOL_COMP) {
+        if (mth_get_mode_count(g_active_tool) >= 2) {
             f4_label = "Mode";
         }
 
@@ -1079,38 +1258,40 @@ static void draw_solver_screen(void)
             draw_echo_strip(112);
             res_top = 130;
         } else if (vcnt == 9) {
-            /* 4 + 3 + 2 compact grid for #2 Mode 1 (POW: c1,p1,c2,p2 | c3,p3,k | x1,x2) */
-            int w4 = 93;
-            for (int i = 0; i < 4; i++) {
-                int x0 = 6 + i * (w4 + 4);
-                copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(i));
-                cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
-                draw_input_field(x0, 57, x0 + w4, 74, g_tmp_buf, g_inputs[i],
-                                 solver_var_def_hint(i), (g_focus_var == i));
-            }
-            int w3 = 124;
-            for (int i = 0; i < 3; i++) {
-                int idx = 4 + i;
-                int x0 = 6 + i * (w3 + 6);
-                copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(idx));
-                cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
-                draw_input_field(x0, 75, x0 + w3, 92, g_tmp_buf, g_inputs[idx],
-                                 solver_var_def_hint(idx), (g_focus_var == idx));
-            }
+            /* Clean paired layout for #2 Mode 1 (POW):
+               Row 1: (c1, p1)  |  (c2, p2)
+               Row 2: (c3, p3)  |  k
+               Row 3: x1        |  x2 */
+            draw_input_field(6,   57,  94, 74, "c1=", g_inputs[0], solver_var_def_hint(0), (g_focus_var == 0));
+            draw_input_field(96,  57, 186, 74, "p1=", g_inputs[1], solver_var_def_hint(1), (g_focus_var == 1));
+            draw_input_field(198, 57, 292, 74, "c2=", g_inputs[2], solver_var_def_hint(2), (g_focus_var == 2));
+            draw_input_field(294, 57, 389, 74, "p2=", g_inputs[3], solver_var_def_hint(3), (g_focus_var == 3));
+
+            draw_input_field(6,   75,  94, 92, "c3=", g_inputs[4], solver_var_def_hint(4), (g_focus_var == 4));
+            draw_input_field(96,  75, 186, 92, "p3=", g_inputs[5], solver_var_def_hint(5), (g_focus_var == 5));
+            draw_input_field(198, 75, 389, 92, "k=",  g_inputs[6], solver_var_def_hint(6), (g_focus_var == 6));
+
             int mid = SCREEN_W / 2;
-            for (int i = 0; i < 2; i++) {
-                int idx = 7 + i;
-                int x0 = (i == 0) ? 6 : (mid + 2);
-                int x1 = (i == 0) ? (mid - 2) : (SCREEN_W - 7);
-                copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(idx));
-                cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
-                draw_input_field(x0, 93, x1, 110, g_tmp_buf, g_inputs[idx],
-                                 solver_var_def_hint(idx), (g_focus_var == idx));
-            }
+            draw_input_field(6,       93, mid - 2,      110, "x1=", g_inputs[7], solver_var_def_hint(7), (g_focus_var == 7));
+            draw_input_field(mid + 2, 93, SCREEN_W - 7, 110, "x2=", g_inputs[8], solver_var_def_hint(8), (g_focus_var == 8));
+
             draw_echo_strip(112);
             res_top = 130;
+        } else if (vcnt == 7 && g_active_tool == TOOL_EVENODD) {
+            /* Clean paired layout for #6 Mode 1 (POW): (c1,p1) | (c2,p2) and (c3,p3) | k */
+            draw_input_field(6,   57,  94, 75, "c1=", g_inputs[0], solver_var_def_hint(0), (g_focus_var == 0));
+            draw_input_field(96,  57, 186, 75, "p1=", g_inputs[1], solver_var_def_hint(1), (g_focus_var == 1));
+            draw_input_field(198, 57, 292, 75, "c2=", g_inputs[2], solver_var_def_hint(2), (g_focus_var == 2));
+            draw_input_field(294, 57, 389, 75, "p2=", g_inputs[3], solver_var_def_hint(3), (g_focus_var == 3));
+
+            draw_input_field(6,   76,  94, 94, "c3=", g_inputs[4], solver_var_def_hint(4), (g_focus_var == 4));
+            draw_input_field(96,  76, 186, 94, "p3=", g_inputs[5], solver_var_def_hint(5), (g_focus_var == 5));
+            draw_input_field(198, 76, 389, 94, "k=",  g_inputs[6], solver_var_def_hint(6), (g_focus_var == 6));
+
+            draw_echo_strip(96);
+            res_top = 114;
         } else if (vcnt == 7) {
-            /* 4 + 3 compact grid for #1 Mode 2 (POW) and #15 Mode 1 (POW) */
+            /* 4 + 3 compact grid for #1 Mode 2 (POW) and #5 Mode 2 (RAT2) */
             int w4 = 93;
             for (int i = 0; i < 4; i++) {
                 int x0 = 6 + i * (w4 + 4);
@@ -1372,10 +1553,12 @@ static void cycle_f4_mode(int dir)
         g_mode_sel = (g_mode_sel + dir + 5) % 5;
     } else if (g_active_tool == TOOL_POLY) {
         g_mode_sel = (g_mode_sel + dir + 2) % 2;
+    } else if (g_active_tool == TOOL_QUAD) {
+        g_mode_sel = (g_mode_sel + dir + 2) % 2;
     } else if (g_active_tool == TOOL_INTERVAL) {
         g_mode_sel = ((g_mode_sel - 1) + dir + 14) % 14 + 1;
     } else if (g_active_tool == TOOL_LOG_EQ) {
-        g_mode_sel = (g_mode_sel + dir + 4) % 4;
+        g_mode_sel = (g_mode_sel + dir + 5) % 5;
     } else if (g_active_tool == TOOL_PARAB_V || g_active_tool == TOOL_PARAB_H) {
         g_mode_sel = (g_mode_sel + dir + 3) % 3;
     } else if (g_active_tool == TOOL_PARAB_REV) {
@@ -1401,8 +1584,84 @@ static void cycle_f4_mode(int dir)
     clear_inputs();
 }
 
+static void handle_trig_simp_key(int k)
+{
+    if (k == KEY_EXIT) {
+        g_screen = SCREEN_SOLVER_LIST;
+        return;
+    }
+    if (k == KEY_F5) {
+        g_screen = SCREEN_HOME;
+        return;
+    }
+    if (k == KEY_F4 || k == KEY_ACON) {
+        ts_clear();
+        return;
+    }
+    if (k == KEY_DEL) {
+        ts_pop_tok();
+        return;
+    }
+    if (k == KEY_F6 || k == KEY_EXE) {
+        trig_simp_solve(g_ts_expr, &g_ts_res);
+        g_ts_has_res = 1;
+        return;
+    }
+    if (k == KEY_F1) {
+        ts_push_tok(g_ts_pal[g_ts_pal_page][g_ts_pal_sel]);
+        return;
+    }
+    if (k == KEY_F2) {
+        g_ts_pal_page = (g_ts_pal_page + 1) % 3;
+        return;
+    }
+    if (k == KEY_F3) {
+        ts_push_tok("\xCE\xB8");
+        return;
+    }
+    if (k == KEY_LEFT) {
+        g_ts_pal_sel = (g_ts_pal_sel + 9) % 10;
+        return;
+    }
+    if (k == KEY_RIGHT) {
+        g_ts_pal_sel = (g_ts_pal_sel + 1) % 10;
+        return;
+    }
+    if (k == KEY_UP || k == KEY_DOWN) {
+        g_ts_pal_sel = (g_ts_pal_sel + 5) % 10;
+        return;
+    }
+
+    int d = key_to_digit(k);
+    if (d) {
+        char db[2] = { (char)d, '\0' };
+        ts_push_tok(db);
+        return;
+    }
+    switch (k) {
+    case KEY_SIN:    ts_push_tok("sin(\xCE\xB8)"); break;
+    case KEY_COS:    ts_push_tok("cos(\xCE\xB8)"); break;
+    case KEY_TAN:    ts_push_tok("tan(\xCE\xB8)"); break;
+    case KEY_SQUARE: ts_push_tok("\xC2\xB2");      break;
+    case KEY_ADD:    ts_push_tok("+");             break;
+    case KEY_SUB:
+    case KEY_NEG:    ts_push_tok("-");             break;
+    case KEY_MUL:    ts_push_tok("*");             break;
+    case KEY_DIV:
+    case KEY_FRAC:   ts_push_tok("/");             break;
+    case KEY_LEFTP:  ts_push_tok("(");             break;
+    case KEY_RIGHTP: ts_push_tok(")");             break;
+    case KEY_DOT:    ts_push_tok(".");             break;
+    default: break;
+    }
+}
+
 static void handle_solver_key(int k)
 {
+    if (g_active_tool == TOOL_TRIG_SIMP) {
+        handle_trig_simp_key(k);
+        return;
+    }
     if (g_mode_picker_open) {
         int cnt = mth_get_mode_count(g_active_tool);
         if (cnt < 2) {
@@ -1587,6 +1846,7 @@ int main(void)
         g_home_sel = 0;
         g_mode_picker_open = 0;
         clear_inputs();
+        ts_clear();
 
         for (;;) {
             render_current();

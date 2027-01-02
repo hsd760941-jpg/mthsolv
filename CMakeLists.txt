@@ -14,6 +14,7 @@ set(SOURCES
     src/render.c
     src/numfmt.c
     src/math_solver.c
+    src/trig_simp.c
     src/cards.c
     src/defs.c
     src/calc_launcher.c
