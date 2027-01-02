@@ -56,15 +56,41 @@ static void set_in(int idx, const char *s)
     g_inputs[idx][17] = '\0';
 }
 
+static void check_arabic_safe(const char *name, const char *s)
+{
+    if (!s || s[0] == '\0') return;
+    int has_ar = 0;
+    for (int i = 0; s[i]; i++) {
+        if ((unsigned char)s[i] >= 0x80) { has_ar = 1; break; }
+    }
+    if (!has_ar) return;
+    for (int i = 0; s[i]; i++) {
+        char c = s[i];
+        if ((c >= '0' && c <= '9') || c == '<' || c == '>' || c == '/' ||
+            c == '-' || c == '(' || c == ')' || c == '[' || c == ']') {
+            g_fail++;
+            printf("FAIL RTL/BiDi [%s]: forbidden char '%c' in '%s'\n", name, c, s);
+            return;
+        }
+    }
+    g_pass++;
+}
+
 int main(void)
 {
     double v = 0.0, A = 0.0, I = 0.0;
 
-    /* 0. Verify all 17 chapter tags are clean ASCII (zero ?? header bug) */
+    /* 0. Verify all 17 chapter tags are clean ASCII & all Arabic labels BiDi-safe */
     check_true("tool count 17", MTH_TOOL_COUNT == 17);
     for (int i = 0; i < MTH_TOOL_COUNT; i++) {
         const MathToolDef *t = mth_get_tool(i);
         check_true("ascii chapter tag", t->chapter_tag && t->chapter_tag[0] == 'C');
+        check_arabic_safe("tool title_ar", t->title_ar);
+        for (int j = 0; j < t->var_count; j++) {
+            check_arabic_safe("var label_ar", t->vars[j].label_ar);
+            check_arabic_safe("var desc_ar", mth_get_var_desc(i, 0, j, 1));
+        }
+        check_true("gold example", mth_get_example(i, 0)[0] == 'E');
     }
 
     /* 0b. Fraction & decimal parsing in parse_double */
@@ -199,7 +225,8 @@ int main(void)
     check_str("exp ui def str", g_out.lines_left[0], "x = 2.4899");
     check_str("exp ui keep en", g_out.lines_left[1], "Ineq: Keep sign");
     mth_solve_ui_lang(TOOL_EXP_GEN, g_inputs, 0, 1, 0, 1, &g_out);
-    check_str("exp ui keep ar", g_out.lines_left[1], "المتباينة: نفس الإشارة");
+    check_str("exp ui keep ar", g_out.lines_right[1], "المتباينة نفس الإشارة");
+    check_arabic_safe("exp keep ar safe", g_out.lines_right[1]);
 
     /* Negative denom case: 2^(x+0) = 8^(x-1) => denom = ln(2) - ln(8) < 0 */
     clear_in(); set_in(0, "2"); set_in(1, "1"); set_in(2, "0"); set_in(3, "8"); set_in(4, "1"); set_in(5, "-1");
@@ -208,7 +235,8 @@ int main(void)
     check_str("exp ui flip x", g_out.lines_left[0], "x = 1.5");
     check_str("exp ui flip en", g_out.lines_left[1], "Ineq: Flip sign!");
     mth_solve_ui_lang(TOOL_EXP_GEN, g_inputs, 0, 1, 0, 1, &g_out);
-    check_str("exp ui flip ar", g_out.lines_left[1], "المتباينة: اعكس الإشارة!");
+    check_str("exp ui flip ar", g_out.lines_right[1], "المتباينة اعكس الإشارة");
+    check_arabic_safe("exp flip ar safe", g_out.lines_right[1]);
 
     /* 8. Logarithmic equation: log_b(a*x + c) = k */
     check_true("logeq ok", mth_solve_log_eq(2, 3, -1, 3, &v, g_err, sizeof(g_err)));
@@ -364,12 +392,92 @@ int main(void)
     {
         CompRes cr;
         check_true("comp ok", mth_solve_comp(1, 2, 1, 3, -2, 2, &cr, g_err, sizeof(g_err)));
-        check_near("comp fx0",  cr.fx0,  9.0,  1e-9);
-        check_near("comp gx0",  cr.gx0,  4.0,  1e-9);
-        check_near("comp fgx0", cr.fgx0, 25.0, 1e-9);
-        check_near("comp gfx0", cr.gfx0, 25.0, 1e-9);
+        check_near("comp fx0",     cr.fx0,     9.0,  1e-9);
+        check_near("comp gx0",     cr.gx0,     4.0,  1e-9);
+        check_near("comp prod_x0", cr.prod_x0, 36.0, 1e-9);
+        check_near("comp fgx0",    cr.fgx0,    25.0, 1e-9);
+        check_near("comp gfx0",    cr.gfx0,    25.0, 1e-9);
         check_str("comp fg", cr.fg_str, "3x^3 + 4x^2 - x - 2");
         check_str("comp gf", cr.gf_str, "3x^2 + 6x + 1");
+    }
+
+    /* 18. New F4 modes verification */
+    {
+        char f_int[56], f_ineq[56], f_set[56];
+        /* #4 modes 11, 12, 14 */
+        check_true("int11+", mth_solve_interval_all(11, 1, -3, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
+        check_str("int11+ str", f_int, "(3, inf)");
+        check_str("int11+ ineq", f_ineq, "x > 3");
+        check_true("int12", mth_solve_interval_all(12, 2, -6, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
+        check_str("int12 str", f_int, "R - {3}");
+        check_true("int14", mth_solve_interval_all(14, 0, 0, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
+        check_str("int14 str", f_int, "(-inf, inf)");
+
+        /* #4 mode 13: rational quadratic 1/(x^2 - 4) */
+        clear_in(); set_in(0, "1"); set_in(1, "0"); set_in(2, "-4");
+        mth_solve_ui_lang(TOOL_INTERVAL, g_inputs, 13, 1, 0, 1, &g_out);
+        check_true("int13 ok", g_out.ok);
+        check_str("int13 dom", g_out.lines_left[0], "R - {-2, 2}");
+        check_arabic_safe("int13 ar", g_out.lines_right[0]);
+
+        /* #8 modes 1 & 2 (eval & change of base) */
+        clear_in(); set_in(0, "2"); set_in(1, "8");
+        mth_solve_ui_lang(TOOL_LOG_EQ, g_inputs, 1, 1, 0, 1, &g_out);
+        check_true("log8 m1 ok", g_out.ok);
+        check_str("log8 m1 val", g_out.lines_left[0], "y = 3");
+        check_arabic_safe("log8 m1 ar", g_out.lines_right[0]);
+        clear_in(); set_in(0, "6"); set_in(1, "8");
+        mth_solve_ui_lang(TOOL_LOG_EQ, g_inputs, 2, 1, 0, 1, &g_out);
+        check_true("log8 m2 ok", g_out.ok && g_out.line_count == 3);
+        check_str("log8 m2 val", g_out.lines_left[2], "y = 1.16056");
+
+        /* #11/#12 standard parabola (h, k, 4c) */
+        check_true("parV std", mth_solve_parabola_std_v(4, -3, 8, &g_par, g_err, sizeof(g_err)));
+        check_near("parV std fy", g_par.fy, -1.0, 1e-9);
+        check_true("parH std", mth_solve_parabola_std_h(1, -5, 24, &g_par, g_err, sizeof(g_err)));
+        check_near("parH std fx", g_par.fx, 7.0, 1e-9);
+
+        /* #14 rational discontinuity (removable 0/0, infinite c/0, continuous) */
+        DiscRatRes drr;
+        check_true("disc rat hole", mth_solve_disc_rat(2, 1, 0, -4, 1, -2, &drr, g_err, sizeof(g_err)));
+        check_true("disc rat hole type", drr.type == 1 && drr.has_limit);
+        check_near("disc rat hole lim", drr.limit_val, 4.0, 1e-9);
+        check_true("disc rat inf", mth_solve_disc_rat(2, 0, 1, 1, 1, -2, &drr, g_err, sizeof(g_err)));
+        check_true("disc rat inf type", drr.type == 2 && !drr.has_limit);
+        check_true("disc rat cont", mth_solve_disc_rat(1, 1, 0, -4, 1, -2, &drr, g_err, sizeof(g_err)));
+        check_true("disc rat cont type", drr.type == 0);
+
+        /* #16 rational & root inverses */
+        InvRatRes irr;
+        check_true("inv rat ok", mth_solve_inv_rat(2, 1, 1, -3, &irr, g_err, sizeof(g_err)));
+        check_str("inv rat eq", irr.inv_eq, "(3x + 1)/(x - 2)");
+        check_str("inv rat dom", irr.dom_str, "R - {3}");
+        check_str("inv rat rng", irr.rng_str, "R - {2}");
+        check_str("inv rat zero", irr.zero_str, "x = -1/2");
+
+        InvRootRes irrt;
+        check_true("inv root ok", mth_solve_inv_root(1, -2, 3, &irrt, g_err, sizeof(g_err)));
+        check_str("inv root eq", irrt.inv_eq, "(x - 3)^2 + 2");
+        check_str("inv root cond", irrt.cond_str, "x >= 3");
+        check_str("inv root dom", irrt.dom_str, "[2, inf)");
+        check_str("inv root zero", irrt.zero_str, "None");
+    }
+
+    /* 19. Pure-LTR direction checks: negative fraction, interval, inequality, coords */
+    {
+        mth_format_exact_trig(-0.75, g_buf, sizeof(g_buf));
+        check_str("ltr neg frac", g_buf, "-3/4");
+        char f_int[56], f_ineq[56], f_set[56];
+        check_true("ltr intv", mth_solve_interval_all(7, -3, 5, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
+        check_str("ltr intv str", f_int, "[-3, 5)");
+        check_true("ltr ineq", mth_solve_interval_all(2, -2, 0, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
+        check_str("ltr ineq str", f_ineq, "x > -2");
+        clear_in(); set_in(0, "-2"); set_in(1, "5"); set_in(2, "8");
+        mth_solve_ui_lang(TOOL_PARAB_V, g_inputs, 0, 1, 0, 1, &g_out);
+        check_str("ltr coord str", g_out.lines_left[1], "V=(-2, 5)");
+        for (int i = 0; i < g_out.line_count; i++) {
+            check_arabic_safe("parab ar safe", g_out.lines_right[i]);
+        }
     }
 
     printf("test_solvers summary: %d passed, %d failed\n", g_pass, g_fail);

@@ -131,20 +131,48 @@ typedef struct {
 } InvZeroRes;
 
 typedef struct {
+    char inv_eq[52];
+    char zero_str[32];
+    char dom_str[40];
+    char rng_str[40];
+} InvRatRes;
+
+typedef struct {
+    char inv_eq[52];
+    char cond_str[32];
+    char dom_str[40];
+    char zero_str[32];
+} InvRootRes;
+
+typedef struct {
     double fx0;
     double gx0;
     double fgx0;
     double gfx0;
+    double prod_x0;
     double fg_coef[4];  /* c0, c1, c2, c3 for (f*g)(x) */
     double gf_coef[3];  /* d0, d1, d2 for g(f(x)) */
     char fg_str[52];
     char gf_str[52];
 } CompRes;
 
+typedef struct {
+    double num;
+    double den;
+    int type;           /* 0 = continuous, 1 = removable (0/0), 2 = infinite (c/0) */
+    int has_limit;
+    double limit_val;
+} DiscRatRes;
+
 const MathToolDef *mth_get_tool(int tool_id);
 const char *mth_trig_name(int func_id);
 const char *mth_teq_name(int func_id);
 const char *mth_interval_mode_desc(int mode);
+const char *mth_get_mode_tag(int tool_id, int mode_sel);
+const char *mth_get_example(int tool_id, int mode_sel);
+const char *mth_get_var_desc(int tool_id, int mode_sel, int var_idx, int is_ar);
+void mth_build_echo(int tool_id, const char inputs[MTH_MAX_VARS][18],
+                    int mode_sel, int quad_sel, char *out, int out_sz);
 
 /* Exact simplified fraction/radical formatter for S<->D toggle. */
 void mth_format_exact_trig(double v, char *out, int out_sz);
@@ -184,15 +212,25 @@ int mth_solve_parabola_direct_v(double A, double M, double B,
                                 ParabolaRes *res, char *err_out, int err_sz);
 int mth_solve_parabola_direct_h(double A, double M, double B,
                                 ParabolaRes *res, char *err_out, int err_sz);
+int mth_solve_parabola_std_v(double h, double k, double val_4c,
+                             ParabolaRes *res, char *err_out, int err_sz);
+int mth_solve_parabola_std_h(double h, double k, double val_4c,
+                             ParabolaRes *res, char *err_out, int err_sz);
 int mth_solve_parabola_rev(double h, double k, double fx, double fy,
                            ParabolaRes *res, char *eq_out, int eq_sz,
                            char *err_out, int err_sz);
 int mth_solve_disc(double x0, double a1, double b1, double a2, double b2,
                    DiscRes *res, char *err_out, int err_sz);
+int mth_solve_disc_rat(double x0, double p, double q, double r, double a, double b,
+                       DiscRatRes *res, char *err_out, int err_sz);
 int mth_solve_evenodd(double a5, double a4, double a3, double a2, double a1, double a0,
                       EvenOddRes *res, char *err_out, int err_sz);
 int mth_solve_inv_zero(double a, double b,
                        InvZeroRes *res, char *err_out, int err_sz);
+int mth_solve_inv_rat(double a, double b, double c, double d,
+                      InvRatRes *res, char *err_out, int err_sz);
+int mth_solve_inv_root(double a, double b, double c,
+                       InvRootRes *res, char *err_out, int err_sz);
 int mth_solve_comp(double a, double b, double c, double m, double n, double x0,
                    CompRes *res, char *err_out, int err_sz);
 

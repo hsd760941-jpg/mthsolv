@@ -11,22 +11,22 @@ extern const bopti_image_t img_ch3_identities2;
 extern const bopti_image_t img_ch4_parabola;
 
 static const char * const g_ch_titles[MTH_CH_COUNT] = {
-    "ف1: تحليل الدوال والفترات",
-    "ف2: الأسية واللوغاريتمية",
-    "ف3: المتطابقات المثلثية",
-    "ف4: القطع المكافئ"
+    "تحليل الدوال والفترات",
+    "الأسية واللوغاريتمية",
+    "المتطابقات المثلثية",
+    "القطع المكافئ"
 };
 
 static const MathCard g_cards[MTH_CARD_COUNT] = {
-    { 1, "CH1 1/5", "ف1: جدول الفترات والمجال الشامل", &img_ch1_intervals_cheat },
-    { 1, "CH1 2/5", "الدوال الأم والتحويلات",          &img_ch1_parent_funcs },
-    { 1, "CH1 3/5", "المجال والاتصال ومعدل التغير",   &img_ch1_rules },
-    { 1, "CH1 4/5", "أشكال الرسوم البيانية",          &img_ch1_graphs_shapes },
-    { 1, "CH1 5/5", "عدم الاتصال والقيم القصوى",      &img_ch1_disc_extremes },
-    { 2, "CH2 1/1", "الدوال الأسية واللوغاريتمية",    &img_ch2_exp_log },
-    { 3, "CH3 1/2", "المتطابقات الأساسية والأرباع",    &img_ch3_identities1 },
-    { 3, "CH3 2/2", "المتطابقات وضعف الزاوية",        &img_ch3_identities2 },
-    { 4, "CH4 1/1", "القطع المكافئ الرأسي والأفقي",    &img_ch4_parabola }
+    { 1, "CH1 1/5", "جدول الفترات والمجال الشامل",    &img_ch1_intervals_cheat },
+    { 1, "CH1 2/5", "الدوال الأم والتحويلات",         &img_ch1_parent_funcs },
+    { 1, "CH1 3/5", "المجال والاتصال ومعدل التغير",  &img_ch1_rules },
+    { 1, "CH1 4/5", "أشكال الرسوم البيانية",         &img_ch1_graphs_shapes },
+    { 1, "CH1 5/5", "عدم الاتصال والقيم القصوى",     &img_ch1_disc_extremes },
+    { 2, "CH2 1/1", "الدوال الأسية واللوغاريتمية",   &img_ch2_exp_log },
+    { 3, "CH3 1/2", "المتطابقات الأساسية والأرباع",   &img_ch3_identities1 },
+    { 3, "CH3 2/2", "المتطابقات وضعف الزاوية",       &img_ch3_identities2 },
+    { 4, "CH4 1/1", "القطع المكافئ الرأسي والأفقي",   &img_ch4_parabola }
 };
 
 const MathCard *cards_get(int idx)

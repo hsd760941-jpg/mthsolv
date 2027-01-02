@@ -27,7 +27,7 @@ static int g_solver_sel = 0;
 static int g_solver_top = 0;
 static int g_active_tool = 0;
 static int g_focus_var = 0;
-static int g_mode_sel = 0; /* Interval: 1..10 | Trig6: 0..5 | TrigEq: 0..2 */
+static int g_mode_sel = 0;
 static int g_quad = 1;
 static int g_trig_exact = 0;
 static char g_inputs[MTH_MAX_VARS][MAX_INPUT_LEN];
@@ -44,6 +44,7 @@ static int g_defs_scroll = 0;
 
 static char g_hdr_buf[64];
 static char g_tmp_buf[96];
+static char g_echo_buf[80];
 
 static void copy_small(char *dst, int dst_sz, const char *src)
 {
@@ -118,6 +119,24 @@ static void input_push_char(int idx, char ch)
     int len = g_input_len[idx];
     if (len >= MAX_INPUT_LEN - 1) return;
 
+    /* Auto-replace default single '0' on first digit or negative sign */
+    if (len == 1 && g_inputs[idx][0] == '0') {
+        if (ch >= '0' && ch <= '9') {
+            g_inputs[idx][0] = ch;
+            g_inputs[idx][1] = '\0';
+            g_input_len[idx] = 1;
+            g_has_result = 0;
+            return;
+        }
+        if (ch == '-') {
+            g_inputs[idx][0] = '-';
+            g_inputs[idx][1] = '\0';
+            g_input_len[idx] = 1;
+            g_has_result = 0;
+            return;
+        }
+    }
+
     /* Find start of active numeric segment (0 or right after '/') */
     int seg_start = 0;
     for (int i = 0; i < len; i++) {
@@ -134,7 +153,7 @@ static void input_push_char(int idx, char ch)
         }
         g_inputs[idx][len++] = '.';
     } else if (ch == '/') {
-        if (seg_start > 0) return; /* Only one '/' per field */
+        if (seg_start > 0) return;
         int has_digit = 0;
         for (int i = 0; i < len; i++) {
             if (g_inputs[idx][i] >= '0' && g_inputs[idx][i] <= '9') {
@@ -221,16 +240,15 @@ static void draw_scrollbar(int top_idx, int max_top, int vis, int y_top, int hei
     drect(sx, th_y, sx + 2, th_y + th_h - 1, COL_SEL_BORDER);
 }
 
-/* English tool titles keeping math_solver.h/.c and unit tests untouched */
 static const char * const g_tools_en[MTH_TOOL_COUNT] = {
     "Avg Rate of Change",
     "Polynomial Eval/Sym",
     "Quadratic & Vertex",
-    "Intervals & Root Dom",
+    "Intervals & Domain",
     "Compound Interest",
     "Log Any Base",
     "Exponential Eq",
-    "Logarithmic Eq",
+    "Log Eq / Eval / Base",
     "6 Trig + Double Ang",
     "Solve Trig Eq",
     "Vert. Parabola",
@@ -269,13 +287,64 @@ static int is_utf8_non_ascii(const char *s)
     return 0;
 }
 
+static int solver_var_count(void)
+{
+    if (g_active_tool == TOOL_INTERVAL) {
+        if (g_mode_sel == 13) return 3;
+        if (g_mode_sel == 14) return 0;
+        if (g_mode_sel >= 1 && g_mode_sel <= 4) return 1;
+        return 2;
+    }
+    if (g_active_tool == TOOL_LOG_EQ)   return (g_mode_sel >= 1) ? 2 : 4;
+    if (g_active_tool == TOOL_DISC)     return (g_mode_sel == 1) ? 6 : 5;
+    if (g_active_tool == TOOL_INV_ZERO) {
+        if (g_mode_sel == 1) return 4;
+        if (g_mode_sel == 2) return 3;
+        return 2;
+    }
+    return mth_get_tool(g_active_tool)->var_count;
+}
+
+static int solver_focus_count(void)
+{
+    if (g_active_tool == TOOL_INTERVAL) return 1 + solver_var_count();
+    if (g_active_tool == TOOL_TRIG6)    return 3; /* 0:v, 1:func, 2:quad */
+    if (g_active_tool == TOOL_TRIG_EQ)  return 4; /* 0:func, 1:a, 2:b, 3:c */
+    return solver_var_count();
+}
+
+static int focus_to_input_idx(void)
+{
+    if (g_active_tool == TOOL_INTERVAL) return (g_focus_var > 0) ? (g_focus_var - 1) : -1;
+    if (g_active_tool == TOOL_TRIG6)    return (g_focus_var == 0) ? 0 : -1;
+    if (g_active_tool == TOOL_TRIG_EQ)  return (g_focus_var > 0) ? (g_focus_var - 1) : -1;
+    return g_focus_var;
+}
+
+static const char *solver_var_sym(int idx)
+{
+    if (g_active_tool == TOOL_LOG_EQ && g_mode_sel >= 1) {
+        return (idx == 0) ? "b" : "x";
+    }
+    if ((g_active_tool == TOOL_PARAB_V || g_active_tool == TOOL_PARAB_H) && g_mode_sel == 1) {
+        if (idx == 0) return "A";
+        if (idx == 1) return "M";
+        return "B";
+    }
+    if (g_active_tool == TOOL_DISC && g_mode_sel == 1) {
+        static const char * const syms[6] = { "x0", "p", "q", "r", "a", "b" };
+        return syms[idx];
+    }
+    return mth_get_tool(g_active_tool)->vars[idx].sym;
+}
+
 static void draw_home(void)
 {
     int ar = app_is_arabic();
     int dir = ar ? 2 : 1;
-    static const char * const tags[3]   = { "[1]", "[2]", "[3]" };
+    static const char * const tags[3] = { "[1]", "[2]", "[3]" };
     static const char * const titles_ar[3] = {
-        "الحاسبة الكمية",
+        "الحاسبة الكمية الشاملة",
         "الصور والقوانين بالفصول",
         "التعاريف والنظري بالفصول"
     };
@@ -284,14 +353,14 @@ static void draw_home(void)
         "Formula Cards by Chapter",
         "Definitions & Theory"
     };
-    static const char * const subs[3]   = {
+    static const char * const subs[3] = {
         "17 tools: Poly, Quad, Disc, Comp, Trig, Parab",
         "9 embedded cards (Ch1 - Ch4)  [F2 direct]",
         "Study rules & definitions (Ch1 - Ch4)"
     };
 
     r_clear();
-    r_draw_header(ar ? "رياضيات 3 — شامل" : "Math 3 Complete", "MTHSOLV");
+    r_draw_header(ar ? "رياضيات شامل" : "Math 3 Complete", "MTHSOLV");
 
     for (int i = 0; i < 3; i++) {
         int y0 = 36 + i * 52;
@@ -304,8 +373,7 @@ static void draw_home(void)
         r_draw_ascii(22, y0 + 6, tags[i], sel ? COL_GOLD : COL_CYAN);
         const char *ttl = ar ? titles_ar[i] : titles_en[i];
         r_draw_text_box(58, SCREEN_W - 22, y0 + 4,
-                        ttl, strlen(ttl),
-                        COL_TEXT, y0, y1, dir);
+                        ttl, strlen(ttl), COL_TEXT, y0, y1, dir);
         r_draw_ascii(22, y0 + 25, subs[i], sel ? COL_RES_TEXT : COL_TEXT_DIM);
     }
 
@@ -317,7 +385,7 @@ static void draw_solver_list(void)
 {
     int ar = app_is_arabic();
     int dir = ar ? 2 : 1;
-    int vis = MENU_ROWS_VIS; /* 10 rows */
+    int vis = MENU_ROWS_VIS;
     int max_top = MTH_TOOL_COUNT - vis;
     if (max_top < 0) max_top = 0;
     if (g_solver_sel < g_solver_top) g_solver_top = g_solver_sel;
@@ -345,12 +413,15 @@ static void draw_solver_list(void)
             drect(SCREEN_W - 10, y0 + 1, SCREEN_W - 8, y1 - 1, COL_SEL_BORDER);
         }
 
-        copy_small(g_tmp_buf, sizeof(g_tmp_buf), "[");
-        cat_small(g_tmp_buf, sizeof(g_tmp_buf), ar ? t->chapter_ar : t->chapter_tag);
-        cat_small(g_tmp_buf, sizeof(g_tmp_buf), "] ");
-        cat_small(g_tmp_buf, sizeof(g_tmp_buf), m_tool_title(i));
-        r_draw_text_box(8, SCREEN_W - 14, y0 + 1,
-                        g_tmp_buf, strlen(g_tmp_buf),
+        /* Pure-LTR chapter tag on left, pure Arabic title on right (strict BiDi) */
+        copy_small(g_tmp_buf, sizeof(g_tmp_buf), t->chapter_tag);
+        cat_small(g_tmp_buf, sizeof(g_tmp_buf), " #");
+        append_int_ascii(g_tmp_buf, sizeof(g_tmp_buf), i + 1);
+        int tw = r_draw_ascii(6, y0 + 1, g_tmp_buf, sel ? COL_GOLD : COL_CYAN);
+
+        const char *ttl = m_tool_title(i);
+        r_draw_text_box(tw + 6, SCREEN_W - 14, y0 + 1,
+                        ttl, strlen(ttl),
                         sel ? COL_RES_TEXT : COL_TEXT, MENU_TOP, MENU_BOTTOM, dir);
     }
 
@@ -367,7 +438,7 @@ static void draw_input_field(int x0, int y0, int x1, int y1,
                focused ? COL_INPUT_ACT : COL_INPUT_BG,
                focused ? COL_INPUT_FOCUS : COL_INPUT_BORDER);
 
-    int lw = r_draw_ascii(x0 + 5, y0 + 2, sym, COL_CYAN);
+    int lw = r_draw_ascii(x0 + 4, y0 + 1, sym, COL_CYAN);
     const char *disp;
     uint16_t vcol;
     if (val[0] != '\0') {
@@ -380,24 +451,32 @@ static void draw_input_field(int x0, int y0, int x1, int y1,
         disp = "?";
         vcol = focused ? COL_GOLD : COL_TEXT_DIM;
     }
-    r_draw_ascii(lw + 6, y0 + 2, disp, vcol);
+    r_draw_ascii(lw + 4, y0 + 1, disp, vcol);
 
     if (focused) {
-        int cur_x = lw + 6 + ((val[0] != '\0') ? r_measure_ascii(val) : r_measure_ascii(disp)) + 1;
+        int cur_x = lw + 4 + r_measure_ascii(disp) + 1;
         if (cur_x < x1 - 3) {
-            drect(cur_x, y0 + 4, cur_x + 1, y1 - 4, COL_GOLD);
+            drect(cur_x, y0 + 3, cur_x + 1, y1 - 3, COL_GOLD);
         }
     }
+}
+
+static void draw_echo_strip(int y0)
+{
+    mth_build_echo(g_active_tool, g_inputs, g_mode_sel, g_quad, g_echo_buf, sizeof(g_echo_buf));
+    if (g_echo_buf[0] == '\0') return;
+    r_draw_box(6, y0, SCREEN_W - 7, y0 + 16, COL_EQ_BG, COL_EQ_BORDER);
+    r_draw_ascii(10, y0, g_echo_buf, COL_EQ_TEXT);
 }
 
 static void draw_result_box(int top_y)
 {
     int ar = app_is_arabic();
     int dir = ar ? 2 : 1;
-    int bot_y = RES_BOTTOM;
+    int bot_y = 203;
     if (!g_has_result) {
         r_draw_box(6, top_y, SCREEN_W - 7, bot_y, COL_CARD_BG, COL_BORDER);
-        const char *hint = ar ? "أدخل القيم ثم اضغط EXE أو F6 للحل" : "Enter values, press EXE or F6";
+        const char *hint = ar ? "أدخل القيم ثم اضغط زر الحل" : "Enter values, press EXE or F6";
         r_draw_text_box(12, SCREEN_W - 12, top_y + (bot_y - top_y - 16) / 2,
                         hint, strlen(hint), COL_TEXT_DIM, top_y, bot_y, dir);
         return;
@@ -415,7 +494,7 @@ static void draw_result_box(int top_y)
 
     r_draw_box(6, top_y, SCREEN_W - 7, bot_y, COL_RES_BG, COL_RES_BORDER);
 
-    int box_h = bot_y - top_y - 4;
+    int box_h = bot_y - top_y - 2;
     int rows = g_res.line_count;
     if (rows <= 0) return;
     int row_h = box_h / rows;
@@ -428,165 +507,140 @@ static void draw_result_box(int top_y)
         int ry = y_start + i * row_h + (row_h - 16) / 2;
         if (g_res.two_col == 1) {
             int mid = SCREEN_W / 2;
-            r_draw_ascii(12, ry, g_res.lines_left[i], COL_RES_TEXT);
+            r_draw_ascii(10, ry, g_res.lines_left[i], COL_RES_TEXT);
             if (g_res.lines_right[i][0]) {
                 uint16_t rc = (g_active_tool == TOOL_TRIG6 && i == 4) ? COL_GOLD : COL_RES_TEXT;
                 r_draw_ascii(mid + 6, ry, g_res.lines_right[i], rc);
             }
         } else if (g_res.two_col == 2) {
-            r_draw_ascii(12, ry, g_res.lines_left[i], COL_RES_TEXT);
+            const char *lhs = g_res.lines_left[i];
             const char *lbl = g_res.lines_right[i];
-            if (lbl[0]) {
+            if (lhs[0] == '\0' && lbl[0] != '\0') {
+                /* Full-width pure Arabic prose line (zero digits/symbols) */
                 if (is_utf8_non_ascii(lbl)) {
-                    r_draw_text_box(276, SCREEN_W - 12, ry,
-                                    lbl, strlen(lbl), COL_GOLD, top_y + 1, bot_y - 1, 2);
+                    r_draw_text_box(12, SCREEN_W - 12, ry,
+                                    lbl, strlen(lbl), COL_RES_TEXT, top_y + 1, bot_y - 1, 2);
                 } else {
                     int lw = r_measure_ascii(lbl);
-                    r_draw_ascii(SCREEN_W - 12 - lw, ry, lbl, COL_GOLD);
+                    r_draw_ascii(SCREEN_W - 12 - lw, ry, lbl, COL_RES_TEXT);
+                }
+            } else {
+                /* Pure LTR math left, pure label right (strict non-overlapping BiDi) */
+                r_draw_ascii(10, ry, lhs, COL_RES_TEXT);
+                if (lbl[0]) {
+                    if (is_utf8_non_ascii(lbl)) {
+                        r_draw_text_box(262, SCREEN_W - 10, ry,
+                                        lbl, strlen(lbl), COL_GOLD, top_y + 1, bot_y - 1, 2);
+                    } else {
+                        int lw = r_measure_ascii(lbl);
+                        r_draw_ascii(SCREEN_W - 10 - lw, ry, lbl, COL_GOLD);
+                    }
                 }
             }
         } else {
-            int has_ar = 0;
-            const char *s = g_res.lines_left[i];
-            for (int k = 0; s[k]; k++) {
-                if ((unsigned char)s[k] >= 0x80) { has_ar = 1; break; }
-            }
-            if (has_ar) {
-                r_draw_text_box(14, SCREEN_W - 14, ry,
-                                s, strlen(s), COL_RES_TEXT, top_y + 1, bot_y - 1, 2);
-            } else {
-                r_draw_ascii(14, ry, s, COL_RES_TEXT);
-            }
+            /* Pure LTR single line (e.g. TOOL_COMP) */
+            r_draw_ascii(10, ry, g_res.lines_left[i], COL_RES_TEXT);
         }
     }
 }
 
 static void draw_solver_screen(void)
 {
+    int ar = app_is_arabic();
+    int dir = ar ? 2 : 1;
     const MathToolDef *t = mth_get_tool(g_active_tool);
+    const char *mtag = mth_get_mode_tag(g_active_tool, g_mode_sel);
 
     r_clear();
-    /* ASCII-only left header tag (fixes ??4 bug permanently!) */
+
+    /* Top bar: pure-LTR tag + active F4 mode + pure Arabic/EN title */
     copy_small(g_hdr_buf, sizeof(g_hdr_buf), t->chapter_tag);
-    cat_small(g_hdr_buf, sizeof(g_hdr_buf), " ");
+    cat_small(g_hdr_buf, sizeof(g_hdr_buf), " #");
     append_int_ascii(g_hdr_buf, sizeof(g_hdr_buf), g_active_tool + 1);
-    cat_small(g_hdr_buf, sizeof(g_hdr_buf), "/");
-    append_int_ascii(g_hdr_buf, sizeof(g_hdr_buf), MTH_TOOL_COUNT);
+    if (mtag && mtag[0]) {
+        cat_small(g_hdr_buf, sizeof(g_hdr_buf), " ");
+        cat_small(g_hdr_buf, sizeof(g_hdr_buf), mtag);
+    }
     r_draw_header(m_tool_title(g_active_tool), g_hdr_buf);
 
-    /* Equation display bar */
-    r_draw_box(6, EQ_TOP, SCREEN_W - 7, EQ_BOTTOM, COL_EQ_BG, COL_EQ_BORDER);
-    int eq_w = r_measure_ascii(t->eq_ascii);
-    int eq_x = (SCREEN_W - eq_w) / 2;
-    if (eq_x < 10) eq_x = 10;
-    r_draw_ascii(eq_x, EQ_TOP + 2, t->eq_ascii, COL_EQ_TEXT);
+    /* Gold concrete pure-LTR exam example banner (y = 22..38) */
+    const char *ex = mth_get_example(g_active_tool, g_mode_sel);
+    r_draw_box(6, 22, SCREEN_W - 7, 38, COL_CARD_BG, COL_CARD_BORDER);
+    r_draw_ascii(10, 22, ex, COL_GOLD);
 
-    int res_top = 122;
     const char *f4_label = "";
+    int res_top = 96;
+    int vcnt = solver_var_count();
+    int active_in = focus_to_input_idx();
 
-    if (g_active_tool == TOOL_POLY || g_active_tool == TOOL_EXP_GEN ||
-        g_active_tool == TOOL_DISC || g_active_tool == TOOL_EVENODD ||
-        g_active_tool == TOOL_COMP) {
-        /* 3x2 compact grid for 5 or 6 inputs */
-        int mid = SCREEN_W / 2;
-        for (int i = 0; i < t->var_count; i++) {
-            int row = i / 2;
-            int col = i % 2;
-            int x0 = (col == 0) ? 6 : (mid + 2);
-            int x1 = (col == 0) ? (mid - 2) : (SCREEN_W - 7);
-            int y0 = 46 + row * 22;
-            int y1 = y0 + 19;
-            copy_small(g_tmp_buf, sizeof(g_tmp_buf), t->vars[i].sym);
-            cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
-            draw_input_field(x0, y0, x1, y1, g_tmp_buf, g_inputs[i],
-                             t->vars[i].def_hint, (g_focus_var == i));
-        }
-        res_top = 115;
-    } else if (g_active_tool == TOOL_INV_ZERO) {
-        /* 1x2 horizontal row for linear inverse/zero (a, b) */
-        int mid = SCREEN_W / 2;
-        draw_input_field(6, 48, mid - 2, 69, "a=", g_inputs[0], t->vars[0].def_hint, (g_focus_var == 0));
-        draw_input_field(mid + 2, 48, SCREEN_W - 7, 69, "b=", g_inputs[1], t->vars[1].def_hint, (g_focus_var == 1));
-        res_top = 74;
-    } else if (g_active_tool == TOOL_SECANT || g_active_tool == TOOL_COMPOUND ||
-               g_active_tool == TOOL_LOG_EQ || g_active_tool == TOOL_PARAB_REV) {
-        /* 2x2 compact grid for 4 inputs */
-        int mid = SCREEN_W / 2;
-        for (int i = 0; i < 4; i++) {
-            int row = i / 2;
-            int col = i % 2;
-            int x0 = (col == 0) ? 6 : (mid + 2);
-            int x1 = (col == 0) ? (mid - 2) : (SCREEN_W - 7);
-            int y0 = 48 + row * 24;
-            int y1 = y0 + 21;
-            copy_small(g_tmp_buf, sizeof(g_tmp_buf), t->vars[i].sym);
-            cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
-            draw_input_field(x0, y0, x1, y1, g_tmp_buf, g_inputs[i],
-                             t->vars[i].def_hint, (g_focus_var == i));
-        }
-        res_top = 99;
-    } else if (g_active_tool == TOOL_LOG) {
-        /* 2 stacked rows with variable labels */
-        int ar = app_is_arabic();
-        int dir = ar ? 2 : 1;
-        for (int i = 0; i < 2; i++) {
-            int y0 = 50 + i * 26;
-            int y1 = y0 + 22;
-            copy_small(g_tmp_buf, sizeof(g_tmp_buf), t->vars[i].sym);
-            cat_small(g_tmp_buf, sizeof(g_tmp_buf), " =");
-            draw_input_field(6, y0, 224, y1, g_tmp_buf, g_inputs[i],
-                             t->vars[i].def_hint, (g_focus_var == i));
-            const char *lbl = ar ? t->vars[i].label_ar : ((i == 0) ? "Base a" : "Value x");
-            r_draw_text_box(232, SCREEN_W - 8, y0 + 3,
-                            lbl, strlen(lbl),
-                            (g_focus_var == i) ? COL_TEXT : COL_TEXT_DIM, y0, y1, dir);
-        }
-        res_top = 108;
-    } else if (g_active_tool == TOOL_INTERVAL) {
+    if (g_active_tool == TOOL_INTERVAL) {
         f4_label = "Mode";
-        /* Mode selector bar (focus 0) */
-        r_draw_box(6, 47, SCREEN_W - 7, 68,
+        r_draw_box(6, 40, SCREEN_W - 7, 57,
                    (g_focus_var == 0) ? COL_SEL_GREEN : COL_CARD_BG,
                    (g_focus_var == 0) ? COL_SEL_BORDER : COL_INPUT_BORDER);
         copy_small(g_tmp_buf, sizeof(g_tmp_buf), "< ");
         cat_small(g_tmp_buf, sizeof(g_tmp_buf), mth_interval_mode_desc(g_mode_sel));
         cat_small(g_tmp_buf, sizeof(g_tmp_buf), " >");
         int mw = r_measure_ascii(g_tmp_buf);
-        r_draw_ascii((SCREEN_W - mw) / 2, 49, g_tmp_buf,
+        r_draw_ascii((SCREEN_W - mw) / 2, 41, g_tmp_buf,
                      (g_focus_var == 0) ? COL_GOLD : COL_CYAN);
 
-        /* a and b side-by-side (focus 1 and 2) */
-        int mid = SCREEN_W / 2;
-        draw_input_field(6, 73, mid - 2, 94, "a=", g_inputs[0], NULL, (g_focus_var == 1));
-        draw_input_field(mid + 2, 73, SCREEN_W - 7, 94, "b=", g_inputs[1],
-                         (g_mode_sel <= 4) ? "unused" : ((g_mode_sel == 10) ? "0" : NULL),
-                         (g_focus_var == 2));
-        res_top = 100;
+        /* Active-field description bar (y = 59..75) */
+        r_draw_box(6, 59, SCREEN_W - 7, 75, COL_BG_BAR, COL_BORDER);
+        int desc_idx = (active_in >= 0) ? active_in : 0;
+        const char *dsym = (active_in >= 0) ? t->vars[desc_idx].sym : "F4";
+        const char *dtxt = (active_in >= 0)
+            ? mth_get_var_desc(g_active_tool, g_mode_sel, desc_idx, ar)
+            : (ar ? "اختر نمط الفترة أو المجال" : "Select interval or domain mode");
+        r_draw_ascii(10, 59, dsym, COL_CYAN);
+        r_draw_text_box(42, SCREEN_W - 10, 59, dtxt, strlen(dtxt), COL_TEXT, 59, 75, dir);
+
+        /* Inputs row (y = 77..96) */
+        if (vcnt == 3) {
+            int w = 124;
+            for (int i = 0; i < 3; i++) {
+                int x0 = 6 + i * (w + 6);
+                copy_small(g_tmp_buf, sizeof(g_tmp_buf), t->vars[i].sym);
+                cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
+                draw_input_field(x0, 77, x0 + w, 96, g_tmp_buf, g_inputs[i],
+                                 (i == 0) ? NULL : "0", (g_focus_var == i + 1));
+            }
+        } else if (vcnt == 2) {
+            int mid = SCREEN_W / 2;
+            draw_input_field(6, 77, mid - 2, 96, "a=", g_inputs[0], NULL, (g_focus_var == 1));
+            draw_input_field(mid + 2, 77, SCREEN_W - 7, 96, "b=", g_inputs[1],
+                             (g_mode_sel >= 10) ? "0" : NULL, (g_focus_var == 2));
+        } else if (vcnt == 1) {
+            draw_input_field(6, 77, SCREEN_W - 7, 96, "a=", g_inputs[0], NULL, (g_focus_var == 1));
+        } else {
+            r_draw_box(6, 77, SCREEN_W - 7, 96, COL_CARD_BG, COL_BORDER);
+            r_draw_ascii(16, 79, "Domain of any polynomial is all real R", COL_CYAN);
+        }
+        draw_echo_strip(98);
+        res_top = 116;
     } else if (g_active_tool == TOOL_TRIG6) {
         f4_label = "Func";
-        /* Value input row (focus 0) */
         copy_small(g_tmp_buf, sizeof(g_tmp_buf), mth_trig_name(g_mode_sel));
         cat_small(g_tmp_buf, sizeof(g_tmp_buf), " =");
-        draw_input_field(6, 46, 232, 66, g_tmp_buf, g_inputs[0], NULL, (g_focus_var == 0));
-        const char *lbl = app_is_arabic() ? "قيمة النسبة" : "Ratio value";
-        r_draw_text_box(238, SCREEN_W - 8, 47, lbl, strlen(lbl), COL_TEXT_DIM, 46, 66,
-                        app_is_arabic() ? 2 : 1);
+        draw_input_field(6, 40, 214, 58, g_tmp_buf, g_inputs[0], NULL, (g_focus_var == 0));
+        const char *lbl = ar ? "قيمة النسبة المثلثية" : "Trig ratio value";
+        r_draw_text_box(220, SCREEN_W - 8, 41, lbl, strlen(lbl), COL_TEXT_DIM, 40, 58, dir);
 
-        /* 6 trig function pills (focus 1) */
+        /* 6 trig function pills (y = 60..77) */
         int fx = 6;
         for (int f = 0; f < 6; f++) {
             int fw = 61;
             int act = (g_mode_sel == f);
-            r_draw_box(fx, 69, fx + fw, 87,
+            r_draw_box(fx, 60, fx + fw, 77,
                        act ? COL_SEL_GREEN : COL_CARD_BG,
                        act ? COL_SEL_BORDER : ((g_focus_var == 1) ? COL_INPUT_FOCUS : COL_BORDER));
             const char *nm = mth_trig_name(f);
             int nw = r_measure_ascii(nm);
-            r_draw_ascii(fx + (fw - nw) / 2, 70, nm, act ? COL_RES_TEXT : COL_TEXT_DIM);
+            r_draw_ascii(fx + (fw - nw) / 2, 60, nm, act ? COL_RES_TEXT : COL_TEXT_DIM);
             fx += fw + 3;
         }
 
-        /* 4 quadrant pills with degree ranges (focus 2) */
+        /* 4 full-width quadrant pills with degree ranges (y = 79..96) */
         static const char * const q_labels[4] = {
             "Q1 0-90", "Q2 90-180", "Q3 180-270", "Q4 270-360"
         };
@@ -594,56 +648,120 @@ static void draw_solver_screen(void)
         for (int q = 1; q <= 4; q++) {
             int qw = 93;
             int act = (g_quad == q);
-            r_draw_box(qx, 90, qx + qw, 108,
+            r_draw_box(qx, 79, qx + qw, 96,
                        act ? COL_SEL_GREEN : COL_CARD_BG,
                        act ? COL_SEL_BORDER : ((g_focus_var == 2) ? COL_INPUT_FOCUS : COL_BORDER));
             int qw_t = r_measure_ascii(q_labels[q - 1]);
-            r_draw_ascii(qx + (qw - qw_t) / 2, 91, q_labels[q - 1], act ? COL_GOLD : COL_TEXT_DIM);
+            r_draw_ascii(qx + (qw - qw_t) / 2, 79, q_labels[q - 1], act ? COL_GOLD : COL_TEXT_DIM);
             qx += qw + 4;
         }
-
-        res_top = 112;
+        res_top = 98;
     } else if (g_active_tool == TOOL_TRIG_EQ) {
         f4_label = "Func";
-        /* 3 function pills (focus 0) */
         int fx = 6;
         for (int f = 0; f < 3; f++) {
             int fw = 72;
             int act = (g_mode_sel == f);
-            r_draw_box(fx, 47, fx + fw, 67,
+            r_draw_box(fx, 40, fx + fw, 58,
                        act ? COL_SEL_GREEN : COL_CARD_BG,
                        act ? COL_SEL_BORDER : ((g_focus_var == 0) ? COL_INPUT_FOCUS : COL_BORDER));
             const char *nm = mth_teq_name(f);
             int nw = r_measure_ascii(nm);
-            r_draw_ascii(fx + (fw - nw) / 2, 49, nm, act ? COL_GOLD : COL_TEXT_DIM);
+            r_draw_ascii(fx + (fw - nw) / 2, 41, nm, act ? COL_GOLD : COL_TEXT_DIM);
             fx += fw + 6;
         }
-        const char *flbl = app_is_arabic() ? "الدالة f(t)" : "Func f(t)";
-        r_draw_text_box(244, SCREEN_W - 8, 49, flbl, strlen(flbl),
-                        (g_focus_var == 0) ? COL_GOLD : COL_TEXT_DIM, 46, 68,
-                        app_is_arabic() ? 2 : 1);
+        const char *flbl = ar ? "اختر الدالة" : "Select Func";
+        r_draw_text_box(244, SCREEN_W - 8, 41, flbl, strlen(flbl),
+                        (g_focus_var == 0) ? COL_GOLD : COL_TEXT_DIM, 40, 58, dir);
 
-        /* a | b | c row (focus 1, 2, 3) */
         int w = 124;
         for (int i = 0; i < 3; i++) {
             int x0 = 6 + i * (w + 6);
             copy_small(g_tmp_buf, sizeof(g_tmp_buf), t->vars[i].sym);
             cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
-            draw_input_field(x0, 72, x0 + w, 93, g_tmp_buf, g_inputs[i],
+            draw_input_field(x0, 60, x0 + w, 79, g_tmp_buf, g_inputs[i],
                              t->vars[i].def_hint, (g_focus_var == i + 1));
         }
+        draw_echo_strip(81);
         res_top = 99;
     } else {
-        /* 3-input horizontal row: TOOL_QUAD (a|b|c), TOOL_PARAB_V/H (A|M|B) -> 128px green box */
-        int w = 124;
-        for (int i = 0; i < 3; i++) {
-            int x0 = 6 + i * (w + 6);
-            copy_small(g_tmp_buf, sizeof(g_tmp_buf), t->vars[i].sym);
-            cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
-            draw_input_field(x0, 48, x0 + w, 69, g_tmp_buf, g_inputs[i],
-                             t->vars[i].def_hint, (g_focus_var == i));
+        if (g_active_tool == TOOL_LOG_EQ || g_active_tool == TOOL_PARAB_V ||
+            g_active_tool == TOOL_PARAB_H || g_active_tool == TOOL_DISC ||
+            g_active_tool == TOOL_INV_ZERO) {
+            f4_label = "Mode";
         }
-        res_top = 74;
+
+        /* Active-field unabbreviated description bar (y = 39..55) */
+        r_draw_box(6, 39, SCREEN_W - 7, 55, COL_BG_BAR, COL_BORDER);
+        int desc_idx = (active_in >= 0 && active_in < vcnt) ? active_in : 0;
+        const char *dsym = solver_var_sym(desc_idx);
+        const char *dtxt = mth_get_var_desc(g_active_tool, g_mode_sel, desc_idx, ar);
+        r_draw_ascii(10, 39, dsym, COL_CYAN);
+        r_draw_text_box(42, SCREEN_W - 10, 39, dtxt, strlen(dtxt), COL_TEXT, 39, 55, dir);
+
+        if (vcnt >= 5) {
+            /* 3x2 compact grid (inputs y = 57..110, echo 112..128, res 130..203) */
+            int mid = SCREEN_W / 2;
+            for (int i = 0; i < vcnt; i++) {
+                int row = i / 2;
+                int col = i % 2;
+                int x0 = (col == 0) ? 6 : (mid + 2);
+                int x1 = (col == 0) ? (mid - 2) : (SCREEN_W - 7);
+                int y0 = 57 + row * 18;
+                int y1 = y0 + 17;
+                copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(i));
+                cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
+                draw_input_field(x0, y0, x1, y1, g_tmp_buf, g_inputs[i],
+                                 t->vars[i].def_hint, (g_focus_var == i));
+            }
+            draw_echo_strip(112);
+            res_top = 130;
+        } else if (vcnt == 4) {
+            /* 2x2 compact grid (inputs y = 57..94, echo 96..112, res 114..203) */
+            int mid = SCREEN_W / 2;
+            for (int i = 0; i < 4; i++) {
+                int row = i / 2;
+                int col = i % 2;
+                int x0 = (col == 0) ? 6 : (mid + 2);
+                int x1 = (col == 0) ? (mid - 2) : (SCREEN_W - 7);
+                int y0 = 57 + row * 19;
+                int y1 = y0 + 18;
+                copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(i));
+                cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
+                draw_input_field(x0, y0, x1, y1, g_tmp_buf, g_inputs[i],
+                                 t->vars[i].def_hint, (g_focus_var == i));
+            }
+            draw_echo_strip(96);
+            res_top = 114;
+        } else if (vcnt == 3) {
+            /* 1x3 horizontal row (inputs y = 57..76, echo 78..94, res 96..203) */
+            int w = 124;
+            for (int i = 0; i < 3; i++) {
+                int x0 = 6 + i * (w + 6);
+                copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(i));
+                cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
+                const char *defh = ((g_active_tool == TOOL_PARAB_V || g_active_tool == TOOL_PARAB_H) &&
+                                    g_mode_sel == 1 && i == 1) ? NULL : t->vars[i].def_hint;
+                draw_input_field(x0, 57, x0 + w, 76, g_tmp_buf, g_inputs[i],
+                                 defh, (g_focus_var == i));
+            }
+            draw_echo_strip(78);
+            res_top = 96;
+        } else {
+            /* 1x2 horizontal row (inputs y = 57..76, echo 78..94, res 96..203) */
+            int mid = SCREEN_W / 2;
+            for (int i = 0; i < 2; i++) {
+                int x0 = (i == 0) ? 6 : (mid + 2);
+                int x1 = (i == 0) ? (mid - 2) : (SCREEN_W - 7);
+                copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(i));
+                cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
+                const char *defh = (g_active_tool == TOOL_LOG_EQ) ? NULL : t->vars[i].def_hint;
+                draw_input_field(x0, 57, x1, 76, g_tmp_buf, g_inputs[i],
+                                 defh, (g_focus_var == i));
+            }
+            draw_echo_strip(78);
+            res_top = 96;
+        }
     }
 
     draw_result_box(res_top);
@@ -725,7 +843,6 @@ static void draw_defs_chapters(void)
 static void draw_defs_view(void)
 {
     int ar = app_is_arabic();
-    int dir = ar ? 2 : 1;
     const DefsChapter *ch = defs_get_chapter(g_defs_ch_sel);
     int vis = MENU_ROWS_VIS;
     int max_scroll = ch->line_count - vis;
@@ -752,10 +869,28 @@ static void draw_defs_view(void)
             drect(6, y + 16, SCREEN_W - 7, y + 16, COL_EQ_BORDER);
             const char *txt = (line[1] == ' ') ? (line + 2) : (line + 1);
             r_draw_text_box(12, SCREEN_W - 12, y, txt, strlen(txt),
-                            COL_GOLD, MENU_TOP, MENU_BOTTOM, dir);
+                            COL_GOLD, MENU_TOP, MENU_BOTTOM, ar ? 2 : 1);
+        } else if (ar && line[0] == '@') {
+            /* Pure-LTR formula line */
+            r_draw_ascii(12, y, line + 1, COL_CYAN);
+        } else if (ar) {
+            const char *bar = strrchr(line, '|');
+            if (bar) {
+                /* Split PURE_LTR|PURE_ARABIC with zero BiDi mixing */
+                int llen = (int)(bar - line);
+                if (llen >= (int)sizeof(g_tmp_buf)) llen = (int)sizeof(g_tmp_buf) - 1;
+                for (int i = 0; i < llen; i++) g_tmp_buf[i] = line[i];
+                g_tmp_buf[llen] = '\0';
+                r_draw_ascii(10, y, g_tmp_buf, COL_CYAN);
+                const char *rhs = bar + 1;
+                r_draw_text_box(148, SCREEN_W - 10, y, rhs, strlen(rhs),
+                                COL_TEXT, MENU_TOP, MENU_BOTTOM, 2);
+            } else {
+                r_draw_text_box(10, SCREEN_W - 10, y, line, strlen(line),
+                                COL_TEXT, MENU_TOP, MENU_BOTTOM, 2);
+            }
         } else {
-            r_draw_text_box(10, SCREEN_W - 10, y, line, strlen(line),
-                            COL_TEXT, MENU_TOP, MENU_BOTTOM, dir);
+            r_draw_ascii(10, y, line, COL_TEXT);
         }
     }
 
@@ -776,20 +911,28 @@ static void render_current(void)
     }
 }
 
-static int solver_focus_count(void)
+static void cycle_f4_mode(int dir)
 {
-    if (g_active_tool == TOOL_INTERVAL) return 3; /* 0:mode, 1:a, 2:b */
-    if (g_active_tool == TOOL_TRIG6)    return 3; /* 0:v, 1:func, 2:quad */
-    if (g_active_tool == TOOL_TRIG_EQ)  return 4; /* 0:func, 1:a, 2:b, 3:c */
-    return mth_get_tool(g_active_tool)->var_count;
-}
-
-static int focus_to_input_idx(void)
-{
-    if (g_active_tool == TOOL_INTERVAL) return (g_focus_var > 0) ? (g_focus_var - 1) : -1;
-    if (g_active_tool == TOOL_TRIG6)    return (g_focus_var == 0) ? 0 : -1;
-    if (g_active_tool == TOOL_TRIG_EQ)  return (g_focus_var > 0) ? (g_focus_var - 1) : -1;
-    return g_focus_var;
+    if (g_active_tool == TOOL_INTERVAL) {
+        g_mode_sel = ((g_mode_sel - 1) + dir + 14) % 14 + 1;
+    } else if (g_active_tool == TOOL_LOG_EQ) {
+        g_mode_sel = (g_mode_sel + dir + 3) % 3;
+    } else if (g_active_tool == TOOL_PARAB_V || g_active_tool == TOOL_PARAB_H) {
+        g_mode_sel = (g_mode_sel + dir + 2) % 2;
+    } else if (g_active_tool == TOOL_DISC) {
+        g_mode_sel = (g_mode_sel + dir + 2) % 2;
+    } else if (g_active_tool == TOOL_INV_ZERO) {
+        g_mode_sel = (g_mode_sel + dir + 3) % 3;
+    } else if (g_active_tool == TOOL_TRIG6) {
+        g_mode_sel = (g_mode_sel + dir + 6) % 6;
+    } else if (g_active_tool == TOOL_TRIG_EQ) {
+        g_mode_sel = (g_mode_sel + dir + 3) % 3;
+    } else {
+        return;
+    }
+    int fcnt = solver_focus_count();
+    if (g_focus_var >= fcnt) g_focus_var = 0;
+    g_has_result = 0;
 }
 
 static void handle_solver_key(int k)
@@ -829,26 +972,15 @@ static void handle_solver_key(int k)
         g_focus_var = (g_focus_var + 1) % fcnt;
         return;
     }
-
     if (k == KEY_F4) {
-        if (g_active_tool == TOOL_INTERVAL) {
-            g_mode_sel = (g_mode_sel % 10) + 1;
-            g_has_result = 0;
-        } else if (g_active_tool == TOOL_TRIG6) {
-            g_mode_sel = (g_mode_sel + 1) % 6;
-            g_has_result = 0;
-        } else if (g_active_tool == TOOL_TRIG_EQ) {
-            g_mode_sel = (g_mode_sel + 1) % 3;
-            g_has_result = 0;
-        }
+        cycle_f4_mode(1);
         return;
     }
 
     if (k == KEY_LEFT || k == KEY_RIGHT) {
         int dir = (k == KEY_RIGHT) ? 1 : -1;
         if (g_active_tool == TOOL_INTERVAL && g_focus_var == 0) {
-            g_mode_sel = ((g_mode_sel - 1) + dir + 10) % 10 + 1;
-            g_has_result = 0;
+            cycle_f4_mode(dir);
             return;
         }
         if (g_active_tool == TOOL_TRIG6 && g_focus_var == 1) {
@@ -872,11 +1004,12 @@ static void handle_solver_key(int k)
 
     int in_idx = focus_to_input_idx();
     if (in_idx < 0) {
-        /* Focus is on a mode/function/quadrant selector: allow digit shortcuts */
         int d = key_to_digit(k);
         if (d) {
             if (g_active_tool == TOOL_INTERVAL) {
                 g_mode_sel = (d == '0') ? 10 : (d - '0');
+                int nf = solver_focus_count();
+                if (g_focus_var >= nf) g_focus_var = 0;
                 g_has_result = 0;
             } else if (g_active_tool == TOOL_TRIG6 && g_focus_var == 1 && d >= '1' && d <= '6') {
                 g_mode_sel = d - '1';
@@ -956,7 +1089,6 @@ int main(void)
                 } else if (k == KEY_1 || k == KEY_F1) {
                     g_home_sel = 0; g_screen = SCREEN_SOLVER_LIST;
                 } else if (k == KEY_F2) {
-                    /* Direct F2 opens card viewer at card 0 (ch1_intervals_cheat) */
                     g_home_sel = 1;
                     g_card_idx = 0;
                     g_card_from_home = 1;
