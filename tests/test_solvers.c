@@ -21,7 +21,10 @@ static ParabolaRes  g_par;
 static InvZeroRes   g_iz;
 static InvRatRes    g_ir;
 static InvRootRes   g_irt;
+static DiscRes      g_dr;
 static DiscRatRes   g_drr;
+static EvenOddRes   g_eo;
+static CompRes      g_cr;
 static char         g_f_int[56];
 static char         g_f_ineq[56];
 static char         g_f_set[56];
@@ -203,26 +206,25 @@ int main(void)
 
     /* 4b. Interval all 3 forms (Interval, Inequality, Set-builder) */
     {
-        char f_int[56], f_ineq[56], f_set[56];
-        check_true("int7 all", mth_solve_interval_all(7, -1, 6, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
-        check_str("int7 all int",  f_int,  "[-1, 6)");
-        check_str("int7 all ineq", f_ineq, "-1 <= x < 6");
-        check_str("int7 all set",  f_set,  "{x | -1 <= x < 6, x in R}");
+        check_true("int7 all", mth_solve_interval_all(7, -1, 6, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
+        check_str("int7 all int",  g_f_int,  "[-1, 6)");
+        check_str("int7 all ineq", g_f_ineq, "-1 <= x < 6");
+        check_str("int7 all set",  g_f_set,  "{x | -1 <= x < 6, x in R}");
 
-        check_true("int9 all", mth_solve_interval_all(9, -2, 5, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
-        check_str("int9 all int",  f_int,  "(-inf, -2) U (5, inf)");
-        check_str("int9 all ineq", f_ineq, "x < -2 or x > 5");
-        check_str("int9 all set",  f_set,  "{x | x < -2 or x > 5, x in R}");
+        check_true("int9 all", mth_solve_interval_all(9, -2, 5, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
+        check_str("int9 all int",  g_f_int,  "(-inf, -2) U (5, inf)");
+        check_str("int9 all ineq", g_f_ineq, "x < -2 or x > 5");
+        check_str("int9 all set",  g_f_set,  "{x | x < -2 or x > 5, x in R}");
 
-        check_true("int10+ all", mth_solve_interval_all(10, 1, 2, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
-        check_str("int10+ all int",  f_int,  "[-2, inf)");
-        check_str("int10+ all ineq", f_ineq, "x >= -2");
-        check_str("int10+ all set",  f_set,  "{x | x >= -2, x in R}");
+        check_true("int10+ all", mth_solve_interval_all(10, 1, 2, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
+        check_str("int10+ all int",  g_f_int,  "[-2, inf)");
+        check_str("int10+ all ineq", g_f_ineq, "x >= -2");
+        check_str("int10+ all set",  g_f_set,  "{x | x >= -2, x in R}");
 
-        check_true("int10- all", mth_solve_interval_all(10, -2, 6, f_int, 56, f_ineq, 56, f_set, 56, g_err, sizeof(g_err)));
-        check_str("int10- all int",  f_int,  "(-inf, 3]");
-        check_str("int10- all ineq", f_ineq, "x <= 3");
-        check_str("int10- all set",  f_set,  "{x | x <= 3, x in R}");
+        check_true("int10- all", mth_solve_interval_all(10, -2, 6, g_f_int, 56, g_f_ineq, 56, g_f_set, 56, g_err, sizeof(g_err)));
+        check_str("int10- all int",  g_f_int,  "(-inf, 3]");
+        check_str("int10- all ineq", g_f_ineq, "x <= 3");
+        check_str("int10- all set",  g_f_set,  "{x | x <= 3, x in R}");
     }
 
     /* 5. Compound interest: auto-percent (12 and 0.12 identical) + profit I = A - P */
@@ -367,35 +369,33 @@ int main(void)
 
     /* 14. Discontinuity check */
     {
-        DiscRes dr;
-        check_true("disc cont", mth_solve_disc(2, 3, -1, 1, 3, &dr, g_err, sizeof(g_err)));
-        check_near("disc cont L1", dr.L1, 5.0, 1e-9);
-        check_near("disc cont L2", dr.L2, 5.0, 1e-9);
-        check_true("disc cont flag", dr.is_cont == 1);
+        check_true("disc cont", mth_solve_disc(2, 3, -1, 1, 3, &g_dr, g_err, sizeof(g_err)));
+        check_near("disc cont L1", g_dr.L1, 5.0, 1e-9);
+        check_near("disc cont L2", g_dr.L2, 5.0, 1e-9);
+        check_true("disc cont flag", g_dr.is_cont == 1);
 
-        check_true("disc jump", mth_solve_disc(1, 2, 1, -1, 5, &dr, g_err, sizeof(g_err)));
-        check_near("disc jump L1", dr.L1, 3.0, 1e-9);
-        check_near("disc jump L2", dr.L2, 4.0, 1e-9);
-        check_true("disc jump flag", dr.is_cont == 0);
+        check_true("disc jump", mth_solve_disc(1, 2, 1, -1, 5, &g_dr, g_err, sizeof(g_err)));
+        check_near("disc jump L1", g_dr.L1, 3.0, 1e-9);
+        check_near("disc jump L2", g_dr.L2, 4.0, 1e-9);
+        check_true("disc jump flag", g_dr.is_cont == 0);
     }
 
     /* 15. Even/Odd & y-intercept */
     {
-        EvenOddRes eo;
-        check_true("eo even", mth_solve_evenodd(0, 2, 0, -3, 0, 5, &eo, g_err, sizeof(g_err)));
-        check_true("eo even flag", eo.sym_type == 1);
-        check_near("eo even yint", eo.y_int, 5.0, 1e-9);
+        check_true("eo even", mth_solve_evenodd(0, 2, 0, -3, 0, 5, &g_eo, g_err, sizeof(g_err)));
+        check_true("eo even flag", g_eo.sym_type == 1);
+        check_near("eo even yint", g_eo.y_int, 5.0, 1e-9);
 
-        check_true("eo odd", mth_solve_evenodd(1, 0, -2, 0, 4, 0, &eo, g_err, sizeof(g_err)));
-        check_true("eo odd flag", eo.sym_type == 2);
-        check_near("eo odd yint", eo.y_int, 0.0, 1e-9);
+        check_true("eo odd", mth_solve_evenodd(1, 0, -2, 0, 4, 0, &g_eo, g_err, sizeof(g_err)));
+        check_true("eo odd flag", g_eo.sym_type == 2);
+        check_near("eo odd yint", g_eo.y_int, 0.0, 1e-9);
 
-        check_true("eo neither", mth_solve_evenodd(0, 0, 1, 2, 0, -7, &eo, g_err, sizeof(g_err)));
-        check_true("eo neither flag", eo.sym_type == 0);
-        check_near("eo neither yint", eo.y_int, -7.0, 1e-9);
+        check_true("eo neither", mth_solve_evenodd(0, 0, 1, 2, 0, -7, &g_eo, g_err, sizeof(g_err)));
+        check_true("eo neither flag", g_eo.sym_type == 0);
+        check_near("eo neither yint", g_eo.y_int, -7.0, 1e-9);
 
-        check_true("eo zero", mth_solve_evenodd(0, 0, 0, 0, 0, 0, &eo, g_err, sizeof(g_err)));
-        check_true("eo zero flag", eo.sym_type == 3);
+        check_true("eo zero", mth_solve_evenodd(0, 0, 0, 0, 0, 0, &g_eo, g_err, sizeof(g_err)));
+        check_true("eo zero flag", g_eo.sym_type == 3);
     }
 
     /* 16. Inverse & Zero (a>0 and a<0) */
@@ -419,15 +419,14 @@ int main(void)
 
     /* 17. Eval, Mult & Comp: f(x)=x^2+2x+1, g(x)=3x-2, x0=2 */
     {
-        CompRes cr;
-        check_true("comp ok", mth_solve_comp(1, 2, 1, 3, -2, 2, &cr, g_err, sizeof(g_err)));
-        check_near("comp fx0",     cr.fx0,     9.0,  1e-9);
-        check_near("comp gx0",     cr.gx0,     4.0,  1e-9);
-        check_near("comp prod_x0", cr.prod_x0, 36.0, 1e-9);
-        check_near("comp fgx0",    cr.fgx0,    25.0, 1e-9);
-        check_near("comp gfx0",    cr.gfx0,    25.0, 1e-9);
-        check_str("comp fg", cr.fg_str, "3x^3 + 4x^2 - x - 2");
-        check_str("comp gf", cr.gf_str, "3x^2 + 6x + 1");
+        check_true("comp ok", mth_solve_comp(1, 2, 1, 3, -2, 2, &g_cr, g_err, sizeof(g_err)));
+        check_near("comp fx0",     g_cr.fx0,     9.0,  1e-9);
+        check_near("comp gx0",     g_cr.gx0,     4.0,  1e-9);
+        check_near("comp prod_x0", g_cr.prod_x0, 36.0, 1e-9);
+        check_near("comp fgx0",    g_cr.fgx0,    25.0, 1e-9);
+        check_near("comp gfx0",    g_cr.gfx0,    25.0, 1e-9);
+        check_str("comp fg", g_cr.fg_str, "3x^3 + 4x^2 - x - 2");
+        check_str("comp gf", g_cr.gf_str, "3x^2 + 6x + 1");
     }
 
     /* 18. New F4 modes verification */
