@@ -582,6 +582,51 @@ int main(void)
         check_str("echo #14 hl b1", g_buf, "x0=2  P1=3x\x01-1\x02  P2=1x+3");
     }
 
+    /* 22. Top Ex: banner active-field segment highlights (#5, #11, #12, #1..#17) */
+    {
+        /* #5 Compound Interest */
+        check_str("ex #5 P", mth_get_example_hl(TOOL_COMPOUND, 0, 0),
+                  "Ex: " "\x01" "P=100000" "\x02" ", r=12%, n=24, t=5");
+        check_str("ex #5 r", mth_get_example_hl(TOOL_COMPOUND, 0, 1),
+                  "Ex: P=100000, " "\x01" "r=12%" "\x02" ", n=24, t=5");
+        check_str("ex #5 n", mth_get_example_hl(TOOL_COMPOUND, 0, 2),
+                  "Ex: P=100000, r=12%, " "\x01" "n=24" "\x02" ", t=5");
+        check_str("ex #5 t", mth_get_example_hl(TOOL_COMPOUND, 0, 3),
+                  "Ex: P=100000, r=12%, n=24, " "\x01" "t=5" "\x02");
+
+        /* #11 Vertical Parabola (Standard h, k, 4c) */
+        check_str("ex #11 h", mth_get_example_hl(TOOL_PARAB_V, 0, 0),
+                  "Ex: " "\x01" "(x-4)" "\x02" "^2=8(y+3) -> " "\x01" "h=4" "\x02" ", k=-3, 4c=8");
+        check_str("ex #11 k", mth_get_example_hl(TOOL_PARAB_V, 0, 1),
+                  "Ex: (x-4)^2=8" "\x01" "(y+3)" "\x02" " -> h=4, " "\x01" "k=-3" "\x02" ", 4c=8");
+        check_str("ex #11 4c", mth_get_example_hl(TOOL_PARAB_V, 0, 2),
+                  "Ex: (x-4)^2=" "\x01" "8" "\x02" "(y+3) -> h=4, k=-3, " "\x01" "4c=8" "\x02");
+
+        /* #12 Horizontal Parabola (Standard h, k, 4c) */
+        check_str("ex #12 h", mth_get_example_hl(TOOL_PARAB_H, 0, 0),
+                  "Ex: (y+5)^2=24" "\x01" "(x-1)" "\x02" " -> " "\x01" "h=1" "\x02" ", k=-5, 4c=24");
+        check_str("ex #12 k", mth_get_example_hl(TOOL_PARAB_H, 0, 1),
+                  "Ex: " "\x01" "(y+5)" "\x02" "^2=24(x-1) -> h=1, " "\x01" "k=-5" "\x02" ", 4c=24");
+        check_str("ex #12 4c", mth_get_example_hl(TOOL_PARAB_H, 0, 2),
+                  "Ex: (y+5)^2=" "\x01" "24" "\x02" "(x-1) -> h=1, k=-5, " "\x01" "4c=24" "\x02");
+
+        /* Verify stripping \x01/\x02 from mth_get_example_hl matches mth_get_example across all 17 tools */
+        for (int tid = 0; tid < MTH_TOOL_COUNT; tid++) {
+            const MathToolDef *td = mth_get_tool(tid);
+            const char *plain = mth_get_example(tid, (tid == TOOL_INTERVAL) ? 1 : 0);
+            check_true("ex plain no markers", strchr(plain, '\x01') == NULL && strchr(plain, '\x02') == NULL);
+            for (int v_i = 0; v_i < td->var_count; v_i++) {
+                const char *hl_s = mth_get_example_hl(tid, (tid == TOOL_INTERVAL) ? 1 : 0, v_i);
+                int k = 0;
+                for (int p = 0; hl_s[p] && k < (int)sizeof(g_buf) - 1; p++) {
+                    if (hl_s[p] != '\x01' && hl_s[p] != '\x02') g_buf[k++] = hl_s[p];
+                }
+                g_buf[k] = '\0';
+                check_str("ex hl stripped == plain", g_buf, plain);
+            }
+        }
+    }
+
     printf("test_solvers summary: %d passed, %d failed\n", g_pass, g_fail);
     return (g_fail == 0) ? 0 : 1;
 }

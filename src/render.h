@@ -18,6 +18,11 @@ int r_draw_ascii(int x, int y, const char *s, uint16_t color);
 /* Draw pure-LTR math/ASCII string with \x01 (hl_color) / \x02 (base_color) spans. */
 int r_draw_ascii_hl(int x, int y, const char *s, uint16_t base_color, uint16_t hl_color);
 
+/* Draw pure-LTR math/ASCII string with pill background + underline on \x01..\x02 spans. */
+int r_draw_ascii_hl_pill(int x, int y, const char *s,
+                         uint16_t base_color, uint16_t hl_color,
+                         uint16_t pill_bg, uint16_t underline_color);
+
 /* Measure pixel width of pure-LTR math/ASCII string. */
 int r_measure_ascii(const char *s);
 

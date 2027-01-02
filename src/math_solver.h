@@ -171,6 +171,7 @@ const char *mth_teq_name(int func_id);
 const char *mth_interval_mode_desc(int mode);
 const char *mth_get_mode_tag(int tool_id, int mode_sel);
 const char *mth_get_example(int tool_id, int mode_sel);
+const char *mth_get_example_hl(int tool_id, int mode_sel, int focus_var);
 const char *mth_get_var_desc(int tool_id, int mode_sel, int var_idx, int is_ar);
 void mth_build_echo(int tool_id, const char inputs[MTH_MAX_VARS][18],
                     int mode_sel, int quad_sel, char *out, int out_sz);

@@ -536,32 +536,32 @@ const char *mth_get_mode_tag(int tool_id, int mode_sel)
     return "";
 }
 
-/* Pure-LTR Gold concrete Saudi Math 3 exam examples */
+/* Pure-LTR Gold concrete Saudi Math 3 exam examples (plain & active-field \x01..\x02) */
 const char *mth_get_example(int tool_id, int mode_sel)
 {
     switch (tool_id) {
     case TOOL_SECANT:
         return (mode_sel == 1)
-            ? "Ex: 3x^2-8x+2 on [4,8] -> m = 28"
+            ? "Ex: 0x^3+3x^2-8x+2 on [4,8] -> m=28"
             : "Ex: (0, 0) & (1, 4) -> m = 4";
-    case TOOL_POLY:     return "Ex: f(x)=x^3+3x, x1=0, x2=1 -> m=4";
+    case TOOL_POLY:     return "Ex: x^3+0x^2+3x+0, x1=0, x2=1 -> m=4";
     case TOOL_QUAD:     return "Ex: x^2-5x+6=0 -> x=3,2  V=(2.5,-0.25)";
     case TOOL_INTERVAL:
         if (mode_sel == 10) return "Ex: sqrt(x+2) -> [-2, inf)";
         if (mode_sel == 11) return "Ex: 1/sqrt(x-3) -> (3, inf)";
         if (mode_sel == 12) return "Ex: 1/(2x-6) -> R - {3}";
-        if (mode_sel == 13) return "Ex: 1/(x^2-4) -> R - {-2, 2}";
+        if (mode_sel == 13) return "Ex: 1/(x^2+0x-4) -> R - {-2, 2}";
         if (mode_sel == 14) return "Ex: x^2+3x-1 -> (-inf, inf)";
         return "Ex: -3 <= x < 5 -> [-3, 5)";
     case TOOL_COMPOUND: return "Ex: P=100000, r=12%, n=24, t=5";
     case TOOL_LOG:      return "Ex: log_6(8) = 1.16056";
-    case TOOL_EXP_GEN:  return "Ex: 5^(x)=55 -> x=2.4899  (0<b<1 flip)";
+    case TOOL_EXP_GEN:  return "Ex: 2^(3x+1)=4^(1x-2) -> x=-5";
     case TOOL_LOG_EQ:
         if (mode_sel == 1) return "Ex: log_2(8) = 3";
         if (mode_sel == 2) return "Ex: log_6(8) = log(8)/log(6)";
         return "Ex: log_2(3x-1)=3 -> x=3";
     case TOOL_TRIG6:    return "Ex: sin=4/5, 0<\xCE\xB8<90 -> cos2t=-7/25";
-    case TOOL_TRIG_EQ:  return "Ex: 2*sin(t)-1=0 -> 30, 150 deg";
+    case TOOL_TRIG_EQ:  return "Ex: 2*sin(\xCE\xB8)-1=0 -> 30, 150 deg";
     case TOOL_PARAB_V:
         return (mode_sel == 1)
             ? "Ex: (x-4)^2=8(y+3) -> A=-4, M=8, B=3"
@@ -573,8 +573,8 @@ const char *mth_get_example(int tool_id, int mode_sel)
     case TOOL_PARAB_REV:return "Ex: V=(4,-3), F=(4,-1) -> 4c=8";
     case TOOL_DISC:
         return (mode_sel == 1)
-            ? "Ex: (x^2-4)/(x-2) at x0=2 -> 0/0 hole"
-            : "Ex: P1=3x-1, P2=x+3 at x0=2 -> L=5";
+            ? "Ex: (x^2+0x-4)/(x-2) @x0=2 -> 0/0"
+            : "Ex: P1=3x-1, P2=1x+3 at x0=2 -> L=5";
     case TOOL_EVENODD:  return "Ex: 2x^4-3x^2+5 -> Even, y=5";
     case TOOL_INV_ZERO:
         if (mode_sel == 1) return "Ex: (2x+1)/(x-3) -> (3x+1)/(x-2)";
@@ -583,6 +583,232 @@ const char *mth_get_example(int tool_id, int mode_sel)
     case TOOL_COMP:     return "Ex: f=x^2+2x+1, g=3x-2, c=2";
     default:            return "";
     }
+}
+
+const char *mth_get_example_hl(int tool_id, int mode_sel, int focus_var)
+{
+    if (focus_var < 0) return mth_get_example(tool_id, mode_sel);
+    switch (tool_id) {
+    case TOOL_SECANT:
+        if (mode_sel == 1) {
+            switch (focus_var) {
+            case 0: return "Ex: " "\x01" "0x^3" "\x02" "+3x^2-8x+2 on [4,8] -> m=28";
+            case 1: return "Ex: 0x^3+" "\x01" "3x^2" "\x02" "-8x+2 on [4,8] -> m=28";
+            case 2: return "Ex: 0x^3+3x^2" "\x01" "-8x" "\x02" "+2 on [4,8] -> m=28";
+            case 3: return "Ex: 0x^3+3x^2-8x+" "\x01" "2" "\x02" " on [4,8] -> m=28";
+            case 4: return "Ex: 0x^3+3x^2-8x+2 on [" "\x01" "4" "\x02" ",8] -> m=28";
+            case 5: return "Ex: 0x^3+3x^2-8x+2 on [4," "\x01" "8" "\x02" "] -> m=28";
+            default: break;
+            }
+        } else {
+            switch (focus_var) {
+            case 0: return "Ex: (" "\x01" "0" "\x02" ", 0) & (1, 4) -> m = 4";
+            case 1: return "Ex: (0, " "\x01" "0" "\x02" ") & (1, 4) -> m = 4";
+            case 2: return "Ex: (0, 0) & (" "\x01" "1" "\x02" ", 4) -> m = 4";
+            case 3: return "Ex: (0, 0) & (1, " "\x01" "4" "\x02" ") -> m = 4";
+            default: break;
+            }
+        }
+        break;
+    case TOOL_POLY:
+        switch (focus_var) {
+        case 0: return "Ex: " "\x01" "x^3" "\x02" "+0x^2+3x+0, x1=0, x2=1 -> m=4";
+        case 1: return "Ex: x^3+" "\x01" "0x^2" "\x02" "+3x+0, x1=0, x2=1 -> m=4";
+        case 2: return "Ex: x^3+0x^2+" "\x01" "3x" "\x02" "+0, x1=0, x2=1 -> m=4";
+        case 3: return "Ex: x^3+0x^2+3x+" "\x01" "0" "\x02" ", x1=0, x2=1 -> m=4";
+        case 4: return "Ex: x^3+0x^2+3x+0, " "\x01" "x1=0" "\x02" ", x2=1 -> m=4";
+        case 5: return "Ex: x^3+0x^2+3x+0, x1=0, " "\x01" "x2=1" "\x02" " -> m=4";
+        default: break;
+        }
+        break;
+    case TOOL_QUAD:
+        switch (focus_var) {
+        case 0: return "Ex: " "\x01" "x^2" "\x02" "-5x+6=0 -> x=3,2  V=(2.5,-0.25)";
+        case 1: return "Ex: x^2" "\x01" "-5x" "\x02" "+6=0 -> x=3,2  V=(2.5,-0.25)";
+        case 2: return "Ex: x^2-5x+" "\x01" "6" "\x02" "=0 -> x=3,2  V=(2.5,-0.25)";
+        default: break;
+        }
+        break;
+    case TOOL_INTERVAL:
+        if (mode_sel == 10) {
+            if (focus_var == 0) return "Ex: sqrt(" "\x01" "x" "\x02" "+2) -> [-2, inf)";
+            if (focus_var == 1) return "Ex: sqrt(x+" "\x01" "2" "\x02" ") -> [-2, inf)";
+        } else if (mode_sel == 11) {
+            if (focus_var == 0) return "Ex: 1/sqrt(" "\x01" "x" "\x02" "-3) -> (3, inf)";
+            if (focus_var == 1) return "Ex: 1/sqrt(x" "\x01" "-3" "\x02" ") -> (3, inf)";
+        } else if (mode_sel == 12) {
+            if (focus_var == 0) return "Ex: 1/(" "\x01" "2x" "\x02" "-6) -> R - {3}";
+            if (focus_var == 1) return "Ex: 1/(2x" "\x01" "-6" "\x02" ") -> R - {3}";
+        } else if (mode_sel == 13) {
+            if (focus_var == 0) return "Ex: 1/(" "\x01" "x^2" "\x02" "+0x-4) -> R - {-2, 2}";
+            if (focus_var == 1) return "Ex: 1/(x^2+" "\x01" "0x" "\x02" "-4) -> R - {-2, 2}";
+            if (focus_var == 2) return "Ex: 1/(x^2+0x" "\x01" "-4" "\x02" ") -> R - {-2, 2}";
+        } else if (mode_sel >= 1 && mode_sel <= 9) {
+            if (focus_var == 0) return "Ex: " "\x01" "-3" "\x02" " <= x < 5 -> [" "\x01" "-3" "\x02" ", 5)";
+            if (focus_var == 1) return "Ex: -3 <= x < " "\x01" "5" "\x02" " -> [-3, " "\x01" "5" "\x02" ")";
+        }
+        break;
+    case TOOL_COMPOUND:
+        switch (focus_var) {
+        case 0: return "Ex: " "\x01" "P=100000" "\x02" ", r=12%, n=24, t=5";
+        case 1: return "Ex: P=100000, " "\x01" "r=12%" "\x02" ", n=24, t=5";
+        case 2: return "Ex: P=100000, r=12%, " "\x01" "n=24" "\x02" ", t=5";
+        case 3: return "Ex: P=100000, r=12%, n=24, " "\x01" "t=5" "\x02";
+        default: break;
+        }
+        break;
+    case TOOL_LOG:
+        if (focus_var == 0) return "Ex: log_" "\x01" "6" "\x02" "(8) = 1.16056";
+        if (focus_var == 1) return "Ex: log_6(" "\x01" "8" "\x02" ") = 1.16056";
+        break;
+    case TOOL_EXP_GEN:
+        switch (focus_var) {
+        case 0: return "Ex: " "\x01" "2" "\x02" "^(3x+1)=4^(1x-2) -> x=-5";
+        case 1: return "Ex: 2^(" "\x01" "3x" "\x02" "+1)=4^(1x-2) -> x=-5";
+        case 2: return "Ex: 2^(3x+" "\x01" "1" "\x02" ")=4^(1x-2) -> x=-5";
+        case 3: return "Ex: 2^(3x+1)=" "\x01" "4" "\x02" "^(1x-2) -> x=-5";
+        case 4: return "Ex: 2^(3x+1)=4^(" "\x01" "1x" "\x02" "-2) -> x=-5";
+        case 5: return "Ex: 2^(3x+1)=4^(1x" "\x01" "-2" "\x02" ") -> x=-5";
+        default: break;
+        }
+        break;
+    case TOOL_LOG_EQ:
+        if (mode_sel == 1) {
+            if (focus_var == 0) return "Ex: log_" "\x01" "2" "\x02" "(8) = 3";
+            if (focus_var == 1) return "Ex: log_2(" "\x01" "8" "\x02" ") = 3";
+        } else if (mode_sel == 2) {
+            if (focus_var == 0) return "Ex: log_" "\x01" "6" "\x02" "(8) = log(8)/log(" "\x01" "6" "\x02" ")";
+            if (focus_var == 1) return "Ex: log_6(" "\x01" "8" "\x02" ") = log(" "\x01" "8" "\x02" ")/log(6)";
+        } else {
+            switch (focus_var) {
+            case 0: return "Ex: log_" "\x01" "2" "\x02" "(3x-1)=3 -> x=3";
+            case 1: return "Ex: log_2(" "\x01" "3x" "\x02" "-1)=3 -> x=3";
+            case 2: return "Ex: log_2(3x" "\x01" "-1" "\x02" ")=3 -> x=3";
+            case 3: return "Ex: log_2(3x-1)=" "\x01" "3" "\x02" " -> x=3";
+            default: break;
+            }
+        }
+        break;
+    case TOOL_TRIG6:
+        if (focus_var == 0) return "Ex: sin=" "\x01" "4/5" "\x02" ", 0<\xCE\xB8<90 -> cos2t=-7/25";
+        break;
+    case TOOL_TRIG_EQ:
+        switch (focus_var) {
+        case 0: return "Ex: " "\x01" "2" "\x02" "*sin(\xCE\xB8)-1=0 -> 30, 150 deg";
+        case 1: return "Ex: 2*sin(\xCE\xB8)" "\x01" "-1" "\x02" "=0 -> 30, 150 deg";
+        case 2: return "Ex: 2*sin(\xCE\xB8)-1=" "\x01" "0" "\x02" " -> 30, 150 deg";
+        default: break;
+        }
+        break;
+    case TOOL_PARAB_V:
+        if (mode_sel == 1) {
+            switch (focus_var) {
+            case 0: return "Ex: " "\x01" "(x-4)" "\x02" "^2=8(y+3) -> " "\x01" "A=-4" "\x02" ", M=8, B=3";
+            case 1: return "Ex: (x-4)^2=" "\x01" "8" "\x02" "(y+3) -> A=-4, " "\x01" "M=8" "\x02" ", B=3";
+            case 2: return "Ex: (x-4)^2=8" "\x01" "(y+3)" "\x02" " -> A=-4, M=8, " "\x01" "B=3" "\x02";
+            default: break;
+            }
+        } else {
+            switch (focus_var) {
+            case 0: return "Ex: " "\x01" "(x-4)" "\x02" "^2=8(y+3) -> " "\x01" "h=4" "\x02" ", k=-3, 4c=8";
+            case 1: return "Ex: (x-4)^2=8" "\x01" "(y+3)" "\x02" " -> h=4, " "\x01" "k=-3" "\x02" ", 4c=8";
+            case 2: return "Ex: (x-4)^2=" "\x01" "8" "\x02" "(y+3) -> h=4, k=-3, " "\x01" "4c=8" "\x02";
+            default: break;
+            }
+        }
+        break;
+    case TOOL_PARAB_H:
+        if (mode_sel == 1) {
+            switch (focus_var) {
+            case 0: return "Ex: " "\x01" "(y+5)" "\x02" "^2=24(x-1) -> " "\x01" "A=5" "\x02" ", M=24, B=-1";
+            case 1: return "Ex: (y+5)^2=" "\x01" "24" "\x02" "(x-1) -> A=5, " "\x01" "M=24" "\x02" ", B=-1";
+            case 2: return "Ex: (y+5)^2=24" "\x01" "(x-1)" "\x02" " -> A=5, M=24, " "\x01" "B=-1" "\x02";
+            default: break;
+            }
+        } else {
+            switch (focus_var) {
+            case 0: return "Ex: (y+5)^2=24" "\x01" "(x-1)" "\x02" " -> " "\x01" "h=1" "\x02" ", k=-5, 4c=24";
+            case 1: return "Ex: " "\x01" "(y+5)" "\x02" "^2=24(x-1) -> h=1, " "\x01" "k=-5" "\x02" ", 4c=24";
+            case 2: return "Ex: (y+5)^2=" "\x01" "24" "\x02" "(x-1) -> h=1, k=-5, " "\x01" "4c=24" "\x02";
+            default: break;
+            }
+        }
+        break;
+    case TOOL_PARAB_REV:
+        switch (focus_var) {
+        case 0: return "Ex: V=(" "\x01" "4" "\x02" ",-3), F=(4,-1) -> 4c=8";
+        case 1: return "Ex: V=(4," "\x01" "-3" "\x02" "), F=(4,-1) -> 4c=8";
+        case 2: return "Ex: V=(4,-3), F=(" "\x01" "4" "\x02" ",-1) -> 4c=8";
+        case 3: return "Ex: V=(4,-3), F=(4," "\x01" "-1" "\x02" ") -> 4c=8";
+        default: break;
+        }
+        break;
+    case TOOL_DISC:
+        if (mode_sel == 1) {
+            switch (focus_var) {
+            case 0: return "Ex: (x^2+0x-4)/(x-2) " "\x01" "@x0=2" "\x02" " -> 0/0";
+            case 1: return "Ex: (" "\x01" "x^2" "\x02" "+0x-4)/(x-2) @x0=2 -> 0/0";
+            case 2: return "Ex: (x^2+" "\x01" "0x" "\x02" "-4)/(x-2) @x0=2 -> 0/0";
+            case 3: return "Ex: (x^2+0x" "\x01" "-4" "\x02" ")/(x-2) @x0=2 -> 0/0";
+            case 4: return "Ex: (x^2+0x-4)/(" "\x01" "x" "\x02" "-2) @x0=2 -> 0/0";
+            case 5: return "Ex: (x^2+0x-4)/(x" "\x01" "-2" "\x02" ") @x0=2 -> 0/0";
+            default: break;
+            }
+        } else {
+            switch (focus_var) {
+            case 0: return "Ex: P1=3x-1, P2=1x+3 at " "\x01" "x0=2" "\x02" " -> L=5";
+            case 1: return "Ex: P1=" "\x01" "3x" "\x02" "-1, P2=1x+3 at x0=2 -> L=5";
+            case 2: return "Ex: P1=3x" "\x01" "-1" "\x02" ", P2=1x+3 at x0=2 -> L=5";
+            case 3: return "Ex: P1=3x-1, P2=" "\x01" "1x" "\x02" "+3 at x0=2 -> L=5";
+            case 4: return "Ex: P1=3x-1, P2=1x+" "\x01" "3" "\x02" " at x0=2 -> L=5";
+            default: break;
+            }
+        }
+        break;
+    case TOOL_EVENODD:
+        switch (focus_var) {
+        case 1: return "Ex: " "\x01" "2x^4" "\x02" "-3x^2+5 -> Even, y=5";
+        case 3: return "Ex: 2x^4" "\x01" "-3x^2" "\x02" "+5 -> Even, y=5";
+        case 5: return "Ex: 2x^4-3x^2+" "\x01" "5" "\x02" " -> Even, " "\x01" "y=5" "\x02";
+        default: break;
+        }
+        break;
+    case TOOL_INV_ZERO:
+        if (mode_sel == 1) {
+            switch (focus_var) {
+            case 0: return "Ex: (" "\x01" "2x" "\x02" "+1)/(x-3) -> (3x+1)/(x-2)";
+            case 1: return "Ex: (2x+" "\x01" "1" "\x02" ")/(x-3) -> (3x+1)/(x-2)";
+            case 2: return "Ex: (2x+1)/(" "\x01" "x" "\x02" "-3) -> (3x+1)/(x-2)";
+            case 3: return "Ex: (2x+1)/(x" "\x01" "-3" "\x02" ") -> (3x+1)/(x-2)";
+            default: break;
+            }
+        } else if (mode_sel == 2) {
+            switch (focus_var) {
+            case 0: return "Ex: sqrt(" "\x01" "x" "\x02" "-2)+3 -> (x-3)^2+2";
+            case 1: return "Ex: sqrt(x" "\x01" "-2" "\x02" ")+3 -> (x-3)^2+2";
+            case 2: return "Ex: sqrt(x-2)+" "\x01" "3" "\x02" " -> (x-3)^2+2";
+            default: break;
+            }
+        } else {
+            if (focus_var == 0) return "Ex: " "\x01" "2x" "\x02" "-3 -> (x+3)/2, z=3/2";
+            if (focus_var == 1) return "Ex: 2x" "\x01" "-3" "\x02" " -> (x+3)/2, z=3/2";
+        }
+        break;
+    case TOOL_COMP:
+        switch (focus_var) {
+        case 0: return "Ex: f=" "\x01" "x^2" "\x02" "+2x+1, g=3x-2, c=2";
+        case 1: return "Ex: f=x^2+" "\x01" "2x" "\x02" "+1, g=3x-2, c=2";
+        case 2: return "Ex: f=x^2+2x+" "\x01" "1" "\x02" ", g=3x-2, c=2";
+        case 3: return "Ex: f=x^2+2x+1, g=" "\x01" "3x" "\x02" "-2, c=2";
+        case 4: return "Ex: f=x^2+2x+1, g=3x" "\x01" "-2" "\x02" ", c=2";
+        case 5: return "Ex: f=x^2+2x+1, g=3x-2, " "\x01" "c=2" "\x02";
+        default: break;
+        }
+        break;
+    default:
+        break;
+    }
+    return mth_get_example(tool_id, mode_sel);
 }
 
 /* Explicit unabbreviated variable description (pure Arabic when is_ar=1) */

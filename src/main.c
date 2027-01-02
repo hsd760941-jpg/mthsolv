@@ -581,15 +581,16 @@ static void draw_solver_screen(void)
     }
     r_draw_header(m_tool_title(g_active_tool), g_hdr_buf);
 
-    /* Gold concrete pure-LTR exam example banner (y = 22..38) */
-    const char *ex = mth_get_example(g_active_tool, g_mode_sel);
-    r_draw_box(6, 22, SCREEN_W - 7, 38, COL_CARD_BG, COL_CARD_BORDER);
-    r_draw_ascii(10, 22, ex, COL_GOLD);
-
     const char *f4_label = "";
     int res_top = 96;
     int vcnt = solver_var_count();
     int active_in = focus_to_input_idx();
+
+    /* Gold concrete pure-LTR exam example banner (y = 22..38) with active-field highlight */
+    const char *ex = mth_get_example_hl(g_active_tool, g_mode_sel, active_in);
+    r_draw_box(6, 22, SCREEN_W - 7, 38, COL_CARD_BG, COL_CARD_BORDER);
+    r_draw_ascii_hl_pill(10, 22, ex,
+                         COL_GOLD_DIM, COL_EX_HL_TEXT, COL_EX_HL_BG, COL_EX_HL_LINE);
 
     if (g_active_tool == TOOL_INTERVAL) {
         f4_label = "Mode";

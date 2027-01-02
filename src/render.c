@@ -116,6 +116,45 @@ int r_draw_ascii_hl(int x, int y, const char *s, uint16_t base_color, uint16_t h
     return x;
 }
 
+int r_draw_ascii_hl_pill(int x, int y, const char *s,
+                         uint16_t base_color, uint16_t hl_color,
+                         uint16_t pill_bg, uint16_t underline_color)
+{
+    if (!s) return x;
+    int hl = 0;
+    while (*s) {
+        if (*s == '\x01') { hl = 1; s++; continue; }
+        if (*s == '\x02') { hl = 0; s++; continue; }
+        if (hl) {
+            const char *scan = s;
+            int span_w = 0;
+            while (*scan && *scan != '\x02') {
+                if (*scan == '\x01') { scan++; continue; }
+                uint16_t cp = next_math_glyph(&scan);
+                span_w += font_ar_get(cp)->width;
+            }
+            if (span_w > 0) {
+                int px0 = (x > 7) ? (x - 1) : x;
+                int px1 = x + span_w;
+                if (px1 > SCREEN_W - 8) px1 = SCREEN_W - 8;
+                if (px0 <= px1) {
+                    drect(px0, y + 1, px1, y + 15, pill_bg);
+                    drect(px0, y + 14, px1, y + 14, underline_color);
+                }
+            }
+            while (*s && *s != '\x02') {
+                if (*s == '\x01') { s++; continue; }
+                uint16_t cp = next_math_glyph(&s);
+                x += r_draw_glyph(x, y, cp, hl_color, 0, DHEIGHT);
+            }
+        } else {
+            uint16_t cp = next_math_glyph(&s);
+            x += r_draw_glyph(x, y, cp, base_color, 0, DHEIGHT);
+        }
+    }
+    return x;
+}
+
 int r_draw_ascii(int x, int y, const char *s, uint16_t color)
 {
     return r_draw_ascii_hl(x, y, s, color, color);
