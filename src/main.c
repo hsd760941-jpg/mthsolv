@@ -290,7 +290,14 @@ static int is_utf8_non_ascii(const char *s)
 static int solver_var_count(void)
 {
     if (g_active_tool == TOOL_SECANT) {
-        return (g_mode_sel == 1) ? 6 : 4;
+        if (g_mode_sel == 1) return 6;
+        if (g_mode_sel == 2) return 7;
+        if (g_mode_sel == 3) return 6;
+        if (g_mode_sel == 4) return 5;
+        return 4;
+    }
+    if (g_active_tool == TOOL_POLY) {
+        return (g_mode_sel == 1) ? 9 : 6;
     }
     if (g_active_tool == TOOL_INTERVAL) {
         if (g_mode_sel == 13) return 3;
@@ -298,11 +305,14 @@ static int solver_var_count(void)
         if (g_mode_sel >= 1 && g_mode_sel <= 4) return 1;
         return 2;
     }
-    if (g_active_tool == TOOL_LOG_EQ)   return (g_mode_sel >= 1) ? 2 : 4;
-    if (g_active_tool == TOOL_DISC)     return (g_mode_sel == 1) ? 6 : 5;
+    if (g_active_tool == TOOL_LOG_EQ)    return (g_mode_sel >= 1) ? 2 : 4;
+    if (g_active_tool == TOOL_PARAB_REV) return (g_mode_sel >= 1) ? 3 : 4;
+    if (g_active_tool == TOOL_DISC)      return (g_mode_sel == 1) ? 6 : 5;
+    if (g_active_tool == TOOL_EVENODD)   return (g_mode_sel == 1) ? 7 : 6;
     if (g_active_tool == TOOL_INV_ZERO) {
         if (g_mode_sel == 1) return 4;
         if (g_mode_sel == 2) return 3;
+        if (g_mode_sel == 3) return 3;
         return 2;
     }
     return mth_get_tool(g_active_tool)->var_count;
@@ -326,9 +336,27 @@ static int focus_to_input_idx(void)
 
 static const char *solver_var_sym(int idx)
 {
-    if (g_active_tool == TOOL_SECANT && g_mode_sel == 1) {
-        static const char * const syms[6] = { "a", "b", "c", "d", "x1", "x2" };
-        return syms[idx];
+    if (g_active_tool == TOOL_SECANT) {
+        if (g_mode_sel == 1) {
+            static const char * const s[6] = { "a", "b", "c", "d", "x1", "x2" };
+            return s[idx];
+        }
+        if (g_mode_sel == 2) {
+            static const char * const s[7] = { "a", "p", "b", "q", "c", "x1", "x2" };
+            return s[idx];
+        }
+        if (g_mode_sel == 3) {
+            static const char * const s[6] = { "a", "b", "c", "d", "x1", "x2" };
+            return s[idx];
+        }
+        if (g_mode_sel == 4) {
+            static const char * const s[5] = { "a", "b", "c", "x1", "x2" };
+            return s[idx];
+        }
+    }
+    if (g_active_tool == TOOL_POLY && g_mode_sel == 1) {
+        static const char * const s[9] = { "c1", "p1", "c2", "p2", "c3", "p3", "k", "x1", "x2" };
+        return s[idx];
     }
     if (g_active_tool == TOOL_LOG_EQ && g_mode_sel >= 1) {
         return (idx == 0) ? "b" : "x";
@@ -338,11 +366,113 @@ static const char *solver_var_sym(int idx)
         if (idx == 1) return "M";
         return "B";
     }
+    if (g_active_tool == TOOL_PARAB_REV && g_mode_sel >= 1) {
+        if (idx == 0) return "h";
+        if (idx == 1) return "k";
+        return "d";
+    }
     if (g_active_tool == TOOL_DISC && g_mode_sel == 1) {
         static const char * const syms[6] = { "x0", "p", "q", "r", "a", "b" };
         return syms[idx];
     }
+    if (g_active_tool == TOOL_EVENODD && g_mode_sel == 1) {
+        static const char * const s[7] = { "c1", "p1", "c2", "p2", "c3", "p3", "k" };
+        return s[idx];
+    }
+    if (g_active_tool == TOOL_INV_ZERO && g_mode_sel == 3) {
+        static const char * const s[3] = { "a", "n", "c" };
+        return s[idx];
+    }
+    if (g_active_tool == TOOL_COMP) {
+        if (g_mode_sel == 1) {
+            static const char * const s[6] = { "m", "n", "a", "b", "c", "x" };
+            return s[idx];
+        }
+        if (g_mode_sel == 2) {
+            static const char * const s[6] = { "a", "p", "c", "m", "n", "x" };
+            return s[idx];
+        }
+    }
     return mth_get_tool(g_active_tool)->vars[idx].sym;
+}
+
+static const char *solver_var_hint_sym(int idx)
+{
+    if ((g_active_tool == TOOL_SECANT && g_mode_sel == 1) ||
+        (g_active_tool == TOOL_POLY && g_mode_sel == 0)) {
+        if (idx == 0) return "a:x^3";
+        if (idx == 1) return "b:x^2";
+        if (idx == 2) return "c:x";
+    }
+    if (g_active_tool == TOOL_QUAD) {
+        if (idx == 0) return "a:x^2";
+        if (idx == 1) return "b:x";
+    }
+    if (g_active_tool == TOOL_EVENODD && g_mode_sel == 0) {
+        static const char * const s[6] = { "a5:x^5", "a4:x^4", "a3:x^3", "a2:x^2", "a1:x", "a0" };
+        return s[idx];
+    }
+    if (g_active_tool == TOOL_COMP) {
+        if (g_mode_sel == 0) {
+            if (idx == 0) return "a:x^2";
+            if (idx == 1) return "b:x";
+            if (idx == 3) return "m:x";
+        } else if (g_mode_sel == 1) {
+            if (idx == 0) return "m:x";
+            if (idx == 2) return "a:x^2";
+            if (idx == 3) return "b:x";
+        } else if (g_mode_sel == 2) {
+            if (idx == 0) return "a:x^p";
+            if (idx == 3) return "m:x";
+        }
+    }
+    if (g_active_tool == TOOL_PARAB_REV && g_mode_sel == 1 && idx == 2) return "y=d";
+    if (g_active_tool == TOOL_PARAB_REV && g_mode_sel == 2 && idx == 2) return "x=d";
+    return solver_var_sym(idx);
+}
+
+static const char *solver_var_def_hint(int idx)
+{
+    if (g_active_tool == TOOL_SECANT) {
+        if (g_mode_sel == 1) return (idx < 4) ? "0" : NULL;
+        if (g_mode_sel == 2) {
+            static const char * const h[7] = { "0", "4", "0", "2", "0", NULL, NULL };
+            return h[idx];
+        }
+        if (g_mode_sel == 3) {
+            static const char * const h[6] = { "1", "1", "0", "0", NULL, NULL };
+            return h[idx];
+        }
+        if (g_mode_sel == 4) {
+            static const char * const h[5] = { "1", "1", "0", NULL, NULL };
+            return h[idx];
+        }
+    }
+    if (g_active_tool == TOOL_POLY && g_mode_sel == 1) {
+        static const char * const h[9] = { "0", "4", "0", "2", "0", "1", "0", NULL, "opt" };
+        return h[idx];
+    }
+    if (g_active_tool == TOOL_EVENODD && g_mode_sel == 1) {
+        static const char * const h[7] = { "0", "4", "0", "2", "0", "1", "0" };
+        return h[idx];
+    }
+    if (g_active_tool == TOOL_PARAB_REV && g_mode_sel >= 1) return NULL;
+    if (g_active_tool == TOOL_INV_ZERO && g_mode_sel == 3) {
+        if (idx == 0) return "1";
+        if (idx == 1) return "3";
+        return "0";
+    }
+    if (g_active_tool == TOOL_COMP) {
+        if (g_mode_sel == 2) {
+            static const char * const h[6] = { "1", "3", "0", "1", "0", "0" };
+            return h[idx];
+        }
+        return "0";
+    }
+    if ((g_active_tool == TOOL_PARAB_V || g_active_tool == TOOL_PARAB_H) &&
+        g_mode_sel == 1 && idx == 1) return NULL;
+    if (g_active_tool == TOOL_LOG_EQ) return NULL;
+    return mth_get_tool(g_active_tool)->vars[idx].def_hint;
 }
 
 static void draw_home(void)
@@ -703,19 +833,21 @@ static void draw_solver_screen(void)
         draw_echo_strip(81);
         res_top = 99;
     } else {
-        if (g_active_tool == TOOL_SECANT || g_active_tool == TOOL_LOG_EQ ||
-            g_active_tool == TOOL_PARAB_V || g_active_tool == TOOL_PARAB_H ||
-            g_active_tool == TOOL_DISC || g_active_tool == TOOL_INV_ZERO) {
+        if (g_active_tool == TOOL_SECANT || g_active_tool == TOOL_POLY ||
+            g_active_tool == TOOL_LOG_EQ || g_active_tool == TOOL_PARAB_V ||
+            g_active_tool == TOOL_PARAB_H || g_active_tool == TOOL_PARAB_REV ||
+            g_active_tool == TOOL_DISC || g_active_tool == TOOL_EVENODD ||
+            g_active_tool == TOOL_INV_ZERO || g_active_tool == TOOL_COMP) {
             f4_label = "Mode";
         }
 
         /* Active-field unabbreviated description bar (y = 39..55) */
         r_draw_box(6, 39, SCREEN_W - 7, 55, COL_BG_BAR, COL_BORDER);
         int desc_idx = (active_in >= 0 && active_in < vcnt) ? active_in : 0;
-        const char *dsym = solver_var_sym(desc_idx);
+        const char *dsym = solver_var_hint_sym(desc_idx);
         const char *dtxt = mth_get_var_desc(g_active_tool, g_mode_sel, desc_idx, ar);
-        r_draw_ascii(10, 39, dsym, COL_CYAN);
-        r_draw_text_box(42, SCREEN_W - 10, 39, dtxt, strlen(dtxt), COL_TEXT, 39, 55, dir);
+        int dsw = r_draw_ascii(10, 39, dsym, COL_CYAN);
+        r_draw_text_box(dsw + 8, SCREEN_W - 10, 39, dtxt, strlen(dtxt), COL_TEXT, 39, 55, dir);
 
         if (g_active_tool == TOOL_DISC && g_mode_sel == 0) {
             /* Grouped piecewise discontinuity layout:
@@ -731,7 +863,81 @@ static void draw_solver_screen(void)
             draw_input_field(mid + 2, 93, SCREEN_W - 7, 110, "b2=", g_inputs[4], "0", (g_focus_var == 4));
             draw_echo_strip(112);
             res_top = 130;
-        } else if (vcnt >= 5) {
+        } else if (vcnt == 9) {
+            /* 4 + 3 + 2 compact grid for #2 Mode 1 (POW: c1,p1,c2,p2 | c3,p3,k | x1,x2) */
+            int w4 = 93;
+            for (int i = 0; i < 4; i++) {
+                int x0 = 6 + i * (w4 + 4);
+                copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(i));
+                cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
+                draw_input_field(x0, 57, x0 + w4, 74, g_tmp_buf, g_inputs[i],
+                                 solver_var_def_hint(i), (g_focus_var == i));
+            }
+            int w3 = 124;
+            for (int i = 0; i < 3; i++) {
+                int idx = 4 + i;
+                int x0 = 6 + i * (w3 + 6);
+                copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(idx));
+                cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
+                draw_input_field(x0, 75, x0 + w3, 92, g_tmp_buf, g_inputs[idx],
+                                 solver_var_def_hint(idx), (g_focus_var == idx));
+            }
+            int mid = SCREEN_W / 2;
+            for (int i = 0; i < 2; i++) {
+                int idx = 7 + i;
+                int x0 = (i == 0) ? 6 : (mid + 2);
+                int x1 = (i == 0) ? (mid - 2) : (SCREEN_W - 7);
+                copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(idx));
+                cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
+                draw_input_field(x0, 93, x1, 110, g_tmp_buf, g_inputs[idx],
+                                 solver_var_def_hint(idx), (g_focus_var == idx));
+            }
+            draw_echo_strip(112);
+            res_top = 130;
+        } else if (vcnt == 7) {
+            /* 4 + 3 compact grid for #1 Mode 2 (POW) and #15 Mode 1 (POW) */
+            int w4 = 93;
+            for (int i = 0; i < 4; i++) {
+                int x0 = 6 + i * (w4 + 4);
+                copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(i));
+                cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
+                draw_input_field(x0, 57, x0 + w4, 75, g_tmp_buf, g_inputs[i],
+                                 solver_var_def_hint(i), (g_focus_var == i));
+            }
+            int w3 = 124;
+            for (int i = 0; i < 3; i++) {
+                int idx = 4 + i;
+                int x0 = 6 + i * (w3 + 6);
+                copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(idx));
+                cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
+                draw_input_field(x0, 76, x0 + w3, 94, g_tmp_buf, g_inputs[idx],
+                                 solver_var_def_hint(idx), (g_focus_var == idx));
+            }
+            draw_echo_strip(96);
+            res_top = 114;
+        } else if (vcnt == 5) {
+            /* 3 + 2 compact grid for #1 Mode 4 (FRAC: a,b,c | x1,x2) */
+            int w3 = 124;
+            for (int i = 0; i < 3; i++) {
+                int x0 = 6 + i * (w3 + 6);
+                copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(i));
+                cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
+                draw_input_field(x0, 57, x0 + w3, 75, g_tmp_buf, g_inputs[i],
+                                 solver_var_def_hint(i), (g_focus_var == i));
+            }
+            int mid = SCREEN_W / 2;
+            for (int i = 0; i < 2; i++) {
+                int idx = 3 + i;
+                int x0 = (i == 0) ? 6 : (mid + 2);
+                int x1 = (i == 0) ? (mid - 2) : (SCREEN_W - 7);
+                copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(idx));
+                cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
+                draw_input_field(x0, 76, x1, 94, g_tmp_buf, g_inputs[idx],
+                                 solver_var_def_hint(idx), (g_focus_var == idx));
+            }
+            draw_echo_strip(96);
+            res_top = 114;
+        } else if (vcnt >= 6) {
             /* 3x2 compact grid (inputs y = 57..110, echo 112..128, res 130..203) */
             int mid = SCREEN_W / 2;
             for (int i = 0; i < vcnt; i++) {
@@ -743,11 +949,8 @@ static void draw_solver_screen(void)
                 int y1 = y0 + 17;
                 copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(i));
                 cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
-                const char *defh = (g_active_tool == TOOL_SECANT && g_mode_sel == 1)
-                    ? ((i < 4) ? "0" : NULL)
-                    : t->vars[i].def_hint;
                 draw_input_field(x0, y0, x1, y1, g_tmp_buf, g_inputs[i],
-                                 defh, (g_focus_var == i));
+                                 solver_var_def_hint(i), (g_focus_var == i));
             }
             draw_echo_strip(112);
             res_top = 130;
@@ -764,7 +967,7 @@ static void draw_solver_screen(void)
                 copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(i));
                 cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
                 draw_input_field(x0, y0, x1, y1, g_tmp_buf, g_inputs[i],
-                                 t->vars[i].def_hint, (g_focus_var == i));
+                                 solver_var_def_hint(i), (g_focus_var == i));
             }
             draw_echo_strip(96);
             res_top = 114;
@@ -775,10 +978,8 @@ static void draw_solver_screen(void)
                 int x0 = 6 + i * (w + 6);
                 copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(i));
                 cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
-                const char *defh = ((g_active_tool == TOOL_PARAB_V || g_active_tool == TOOL_PARAB_H) &&
-                                    g_mode_sel == 1 && i == 1) ? NULL : t->vars[i].def_hint;
                 draw_input_field(x0, 57, x0 + w, 76, g_tmp_buf, g_inputs[i],
-                                 defh, (g_focus_var == i));
+                                 solver_var_def_hint(i), (g_focus_var == i));
             }
             draw_echo_strip(78);
             res_top = 96;
@@ -790,9 +991,8 @@ static void draw_solver_screen(void)
                 int x1 = (i == 0) ? (mid - 2) : (SCREEN_W - 7);
                 copy_small(g_tmp_buf, sizeof(g_tmp_buf), solver_var_sym(i));
                 cat_small(g_tmp_buf, sizeof(g_tmp_buf), "=");
-                const char *defh = (g_active_tool == TOOL_LOG_EQ) ? NULL : t->vars[i].def_hint;
                 draw_input_field(x0, 57, x1, 76, g_tmp_buf, g_inputs[i],
-                                 defh, (g_focus_var == i));
+                                 solver_var_def_hint(i), (g_focus_var == i));
             }
             draw_echo_strip(78);
             res_top = 96;
@@ -949,6 +1149,8 @@ static void render_current(void)
 static void cycle_f4_mode(int dir)
 {
     if (g_active_tool == TOOL_SECANT) {
+        g_mode_sel = (g_mode_sel + dir + 5) % 5;
+    } else if (g_active_tool == TOOL_POLY) {
         g_mode_sel = (g_mode_sel + dir + 2) % 2;
     } else if (g_active_tool == TOOL_INTERVAL) {
         g_mode_sel = ((g_mode_sel - 1) + dir + 14) % 14 + 1;
@@ -956,9 +1158,15 @@ static void cycle_f4_mode(int dir)
         g_mode_sel = (g_mode_sel + dir + 3) % 3;
     } else if (g_active_tool == TOOL_PARAB_V || g_active_tool == TOOL_PARAB_H) {
         g_mode_sel = (g_mode_sel + dir + 2) % 2;
+    } else if (g_active_tool == TOOL_PARAB_REV) {
+        g_mode_sel = (g_mode_sel + dir + 3) % 3;
     } else if (g_active_tool == TOOL_DISC) {
         g_mode_sel = (g_mode_sel + dir + 2) % 2;
+    } else if (g_active_tool == TOOL_EVENODD) {
+        g_mode_sel = (g_mode_sel + dir + 2) % 2;
     } else if (g_active_tool == TOOL_INV_ZERO) {
+        g_mode_sel = (g_mode_sel + dir + 4) % 4;
+    } else if (g_active_tool == TOOL_COMP) {
         g_mode_sel = (g_mode_sel + dir + 3) % 3;
     } else if (g_active_tool == TOOL_TRIG6) {
         g_mode_sel = (g_mode_sel + dir + 6) % 6;

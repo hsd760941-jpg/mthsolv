@@ -2,7 +2,7 @@
 #define MTHSOLV_MATH_SOLVER_H
 
 #define MTH_TOOL_COUNT   17
-#define MTH_MAX_VARS      6
+#define MTH_MAX_VARS      9
 #define MTH_MAX_RES_ROWS  6
 #define MTH_PI            3.14159265358979323846
 
@@ -146,6 +146,14 @@ typedef struct {
 } InvRootRes;
 
 typedef struct {
+    char inv_eq[52];
+    char zero_str[36];
+    char dom_str[40];
+    char cond_str[32];
+    int  is_even_pow;
+} InvPowRes;
+
+typedef struct {
     double fx0;
     double gx0;
     double fgx0;
@@ -186,9 +194,26 @@ void mth_trig6_format_out(const Trig6Res *tr, int exact_mode, MathSolveOut *out)
 /* Numeric core API (1 = ok, 0 = error). */
 int mth_solve_secant(double x1, double y1, double x2, double y2,
                      double *m_out, char *err_out, int err_sz);
+int mth_solve_secant_pow(double a, double p, double b, double q, double c,
+                         double x1, double x2,
+                         double *fx1_out, double *fx2_out, double *m_out,
+                         char *err_out, int err_sz);
+int mth_solve_secant_root(double a, double b, double c, double d,
+                          double x1, double x2,
+                          double *fx1_out, double *fx2_out, double *m_out,
+                          char *err_out, int err_sz);
+int mth_solve_secant_frac(double a, double b, double c,
+                          double x1, double x2,
+                          double *fx1_out, double *fx2_out, double *m_out,
+                          char *err_out, int err_sz);
 int mth_solve_poly(double a, double b, double c, double d,
                    double x1, int has_x2, double x2,
                    PolyRes *res, char *err_out, int err_sz);
+int mth_solve_pow_poly(double c1, double p1, double c2, double p2,
+                       double c3, double p3, double k,
+                       int eval_x1, double x1, int has_x2, double x2,
+                       PolyRes *res, int *yint_def_out,
+                       char *err_out, int err_sz);
 int mth_solve_quad(double a, double b, double c,
                    QuadRes *res, char *err_out, int err_sz);
 int mth_solve_interval(int mode, double a, double b,
@@ -225,6 +250,9 @@ int mth_solve_parabola_std_h(double h, double k, double val_4c,
 int mth_solve_parabola_rev(double h, double k, double fx, double fy,
                            ParabolaRes *res, char *eq_out, int eq_sz,
                            char *err_out, int err_sz);
+int mth_solve_parabola_vdir(double h, double k, double d, int is_horiz,
+                            ParabolaRes *res, char *eq_out, int eq_sz,
+                            char *err_out, int err_sz);
 int mth_solve_disc(double x0, double a1, double b1, double a2, double b2,
                    DiscRes *res, char *err_out, int err_sz);
 int mth_solve_disc_rat(double x0, double p, double q, double r, double a, double b,
@@ -237,8 +265,14 @@ int mth_solve_inv_rat(double a, double b, double c, double d,
                       InvRatRes *res, char *err_out, int err_sz);
 int mth_solve_inv_root(double a, double b, double c,
                        InvRootRes *res, char *err_out, int err_sz);
+int mth_solve_inv_pow(double a, double n, double c,
+                      InvPowRes *res, char *err_out, int err_sz);
 int mth_solve_comp(double a, double b, double c, double m, double n, double x0,
                    CompRes *res, char *err_out, int err_sz);
+int mth_solve_comp_lq(double m, double n, double a, double b, double c, double x0,
+                      CompRes *res, char *err_out, int err_sz);
+int mth_solve_comp_pl(double a, double p, double c, double m, double n, double x0,
+                      CompRes *res, char *err_out, int err_sz);
 
 /* Unified string-input UI entry point. Writes directly into caller's static *out.
    two_col: 0 = single line, 1 = equal 2-col trig grid, 2 = left ASCII + right label.

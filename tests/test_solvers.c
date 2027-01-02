@@ -21,10 +21,13 @@ static ParabolaRes  g_par;
 static InvZeroRes   g_iz;
 static InvRatRes    g_ir;
 static InvRootRes   g_irt;
+static InvPowRes    g_ip;
 static DiscRes      g_dr;
 static DiscRatRes   g_drr;
 static EvenOddRes   g_eo;
 static CompRes      g_cr;
+static int          g_yint_def;
+static double       g_fx1, g_fx2, g_ms;
 static char         g_f_int[56];
 static char         g_f_ineq[56];
 static char         g_f_set[56];
@@ -622,6 +625,154 @@ int main(void)
                 }
                 g_buf[k] = '\0';
                 check_str("ex hl stripped == plain", g_buf, plain);
+            }
+        }
+    }
+
+    /* 23. Universal-Exponent & New F4 Modes (#1 M2/M3/M4, #2 M1, #5, #13 M1/M2, #15 M1, #16 M3, #17 M1/M2) */
+    {
+        /* #1 Mode 2 (POW): x^4 - 2x^2 on [1, 3] -> f(1)=-1, f(3)=63, m=32 */
+        check_true("sec pow ok", mth_solve_secant_pow(1, 4, -2, 2, 0, 1, 3, &g_fx1, &g_fx2, &g_ms, g_err, sizeof(g_err)));
+        check_near("sec pow fx1", g_fx1, -1.0, 1e-9);
+        check_near("sec pow fx2", g_fx2, 63.0, 1e-9);
+        check_near("sec pow m",   g_ms,  32.0, 1e-9);
+
+        clear_in(); set_in(0, "1"); set_in(1, "4"); set_in(2, "-2"); set_in(3, "2"); set_in(4, "0"); set_in(5, "1"); set_in(6, "3");
+        mth_solve_ui_lang(TOOL_SECANT, g_inputs, 2, 1, 0, 1, &g_out);
+        check_true("sec pow ui ok", g_out.ok && g_out.line_count == 3);
+        check_str("sec pow ui fx1", g_out.lines_left[0], "f(x1) = -1");
+        check_str("sec pow ui fx2", g_out.lines_left[1], "f(x2) = 63");
+        check_str("sec pow ui m",   g_out.lines_left[2], "m = 32");
+
+        /* #1 Mode 3 (ROOT): sqrt(x+1) on [3, 8] -> f(3)=2, f(8)=3, m=0.2 */
+        check_true("sec root ok", mth_solve_secant_root(1, 1, 1, 0, 3, 8, &g_fx1, &g_fx2, &g_ms, g_err, sizeof(g_err)));
+        check_near("sec root fx1", g_fx1, 2.0, 1e-9);
+        check_near("sec root fx2", g_fx2, 3.0, 1e-9);
+        check_near("sec root m",   g_ms,  0.2, 1e-9);
+        check_true("sec root neg", !mth_solve_secant_root(1, 1, 1, 0, -5, 3, &g_fx1, &g_fx2, &g_ms, g_err, sizeof(g_err)));
+        check_arabic_safe("sec root neg err", g_err);
+
+        /* #1 Mode 4 (FRAC): 6/(x+1) on [1, 2] -> f(1)=3, f(2)=2, m=-1 */
+        check_true("sec frac ok", mth_solve_secant_frac(6, 1, 1, 1, 2, &g_fx1, &g_fx2, &g_ms, g_err, sizeof(g_err)));
+        check_near("sec frac fx1", g_fx1,  3.0, 1e-9);
+        check_near("sec frac fx2", g_fx2,  2.0, 1e-9);
+        check_near("sec frac m",   g_ms,  -1.0, 1e-9);
+        check_true("sec frac div0", !mth_solve_secant_frac(6, 1, 1, -1, 2, &g_fx1, &g_fx2, &g_ms, g_err, sizeof(g_err)));
+        check_arabic_safe("sec frac div0 err", g_err);
+
+        /* #2 Mode 1 (POW): x^4 - 2x^2 on [1, 3] */
+        check_true("poly pow ok", mth_solve_pow_poly(1, 4, -2, 2, 0, 1, 0, 1, 1, 1, 3, &g_poly, &g_yint_def, g_err, sizeof(g_err)));
+        check_near("poly pow fx1", g_poly.fx1, -1.0, 1e-9);
+        check_near("poly pow fx2", g_poly.fx2, 63.0, 1e-9);
+        check_near("poly pow m",   g_poly.m_sec, 32.0, 1e-9);
+        check_true("poly pow even", g_poly.sym_type == 1 && g_yint_def == 1);
+
+        /* #15 Mode 1 (POW): x^4 - 3x^2 + 5 -> Even; x^5 - 2x^3 -> Odd; x^6 + x^3 -> Neither */
+        check_true("eo pow even ok", mth_solve_pow_poly(1, 4, -3, 2, 0, 1, 5, 0, 0, 0, 0, &g_poly, &g_yint_def, g_err, sizeof(g_err)));
+        check_true("eo pow even", g_poly.sym_type == 1 && g_yint_def == 1);
+        check_near("eo pow even yint", g_poly.y_int, 5.0, 1e-9);
+
+        check_true("eo pow odd ok", mth_solve_pow_poly(1, 5, -2, 3, 0, 1, 0, 0, 0, 0, 0, &g_poly, &g_yint_def, g_err, sizeof(g_err)));
+        check_true("eo pow odd", g_poly.sym_type == 2 && g_yint_def == 1);
+        check_near("eo pow odd yint", g_poly.y_int, 0.0, 1e-9);
+
+        check_true("eo pow neither ok", mth_solve_pow_poly(1, 6, 1, 3, 0, 1, 0, 0, 0, 0, 0, &g_poly, &g_yint_def, g_err, sizeof(g_err)));
+        check_true("eo pow neither", g_poly.sym_type == 0);
+
+        /* #5 Compound Interest: P=5000, r=12, n=12, t=2 -> A=6348.67, I=1348.67 + % echo + AR labels */
+        clear_in(); set_in(0, "5000"); set_in(1, "12"); set_in(2, "12"); set_in(3, "2");
+        mth_solve_ui_lang(TOOL_COMPOUND, g_inputs, 0, 1, 0, 1, &g_out);
+        check_true("ci5 ok", g_out.ok && g_out.line_count == 2);
+        check_str("ci5 A", g_out.lines_left[0], "A = 6348.67");
+        check_str("ci5 I", g_out.lines_left[1], "I = 1348.67");
+        check_str("ci5 ar0", g_out.lines_right[0], "المبلغ الكلي");
+        check_str("ci5 ar1", g_out.lines_right[1], "صافي الربح");
+        check_arabic_safe("ci5 ar0 safe", g_out.lines_right[0]);
+        check_arabic_safe("ci5 ar1 safe", g_out.lines_right[1]);
+        mth_build_echo(TOOL_COMPOUND, g_inputs, 0, 1, g_buf, sizeof(g_buf));
+        check_true("ci5 echo pct", strstr(g_buf, "r=12%") != NULL);
+        set_in(1, "0.12");
+        mth_build_echo(TOOL_COMPOUND, g_inputs, 0, 1, g_buf, sizeof(g_buf));
+        check_true("ci5 echo dec no pct", strstr(g_buf, "r=0.12") != NULL && strchr(g_buf, '%') == NULL);
+
+        /* #13 Mode 2 (V + Directrix x=-5): V=(1,-5), x=-5 -> c=6, 4c=24, F=(7,-5) */
+        check_true("par vdx ok", mth_solve_parabola_vdir(1, -5, -5, 1, &g_par, g_eq, sizeof(g_eq), g_err, sizeof(g_err)));
+        check_near("par vdx c", g_par.c, 6.0, 1e-9);
+        check_near("par vdx 4c", 4.0 * g_par.c, 24.0, 1e-9);
+        check_near("par vdx fx", g_par.fx, 7.0, 1e-9);
+        check_near("par vdx fy", g_par.fy, -5.0, 1e-9);
+        check_str("par vdx eq", g_eq, "(y + 5)^2 = 24(x - 1)");
+        check_true("par vdx right", g_par.is_horiz && g_par.dir_pos == 1);
+
+        /* #13 Mode 1 (V + Directrix y=-5): V=(4,-3), y=-5 -> c=2, 4c=8, F=(4,-1) */
+        check_true("par vdy ok", mth_solve_parabola_vdir(4, -3, -5, 0, &g_par, g_eq, sizeof(g_eq), g_err, sizeof(g_err)));
+        check_near("par vdy c", g_par.c, 2.0, 1e-9);
+        check_near("par vdy fy", g_par.fy, -1.0, 1e-9);
+        check_str("par vdy eq", g_eq, "(x - 4)^2 = 8(y + 3)");
+        check_true("par vdy on dir", !mth_solve_parabola_vdir(1, -5, -5, 0, &g_par, g_eq, sizeof(g_eq), g_err, sizeof(g_err)));
+
+        /* #16 Mode 3 (POW): x^3 - 2, 2x^3 - 16, x^2 - 9 */
+        check_true("inv pow cbrt ok", mth_solve_inv_pow(1, 3, -2, &g_ip, g_err, sizeof(g_err)));
+        check_str("inv pow cbrt eq", g_ip.inv_eq, "f^-1(x) = cbrt(x + 2)");
+        check_str("inv pow cbrt z",  g_ip.zero_str, "x = 1.25992");
+        check_true("inv pow 2x3-16 ok", mth_solve_inv_pow(2, 3, -16, &g_ip, g_err, sizeof(g_err)));
+        check_str("inv pow 2x3-16 z", g_ip.zero_str, "x = 2");
+        check_true("inv pow x2-9 ok", mth_solve_inv_pow(1, 2, -9, &g_ip, g_err, sizeof(g_err)));
+        check_str("inv pow x2-9 z", g_ip.zero_str, "x = +/- 3");
+        check_true("inv pow x2-9 even", g_ip.is_even_pow == 1);
+
+        /* #17 Mode 1 (L,Q): f(x)=2x-3, g(x)=x^2+1, c=2 -> [gof](2)=2, [fog](2)=7 */
+        check_true("comp lq ok", mth_solve_comp_lq(2, -3, 1, 0, 1, 2, &g_cr, g_err, sizeof(g_err)));
+        check_near("comp lq fx0",  g_cr.fx0,     1.0, 1e-9);
+        check_near("comp lq gx0",  g_cr.gx0,     5.0, 1e-9);
+        check_near("comp lq prod", g_cr.prod_x0, 5.0, 1e-9);
+        check_near("comp lq fgx0", g_cr.fgx0,    7.0, 1e-9);
+        check_near("comp lq gfx0", g_cr.gfx0,    2.0, 1e-9);
+
+        /* #17 Mode 2 (P,L): f(x)=x^3+1, g(x)=2x-1, c=2 -> [fog](2)=28, [gof](2)=17 */
+        check_true("comp pl ok", mth_solve_comp_pl(1, 3, 1, 2, -1, 2, &g_cr, g_err, sizeof(g_err)));
+        check_near("comp pl fx0",  g_cr.fx0,     9.0, 1e-9);
+        check_near("comp pl gx0",  g_cr.gx0,     3.0, 1e-9);
+        check_near("comp pl prod", g_cr.prod_x0, 27.0, 1e-9);
+        check_near("comp pl fgx0", g_cr.fgx0,    28.0, 1e-9);
+        check_near("comp pl gfx0", g_cr.gfx0,    17.0, 1e-9);
+
+        /* BiDi safety on all new mode descriptions (EN non-empty, AR pure Arabic) */
+        for (int m = 0; m < 5; m++) {
+            int vc = (m == 0) ? 4 : ((m == 1) ? 6 : ((m == 2) ? 7 : ((m == 3) ? 6 : 5)));
+            for (int v_i = 0; v_i < vc; v_i++) {
+                check_arabic_safe("sec mode ar desc", mth_get_var_desc(TOOL_SECANT, m, v_i, 1));
+                check_true("sec mode en desc", mth_get_var_desc(TOOL_SECANT, m, v_i, 0)[0] != '\0');
+            }
+        }
+        for (int v_i = 0; v_i < 9; v_i++) check_arabic_safe("poly pow ar desc", mth_get_var_desc(TOOL_POLY, 1, v_i, 1));
+        for (int v_i = 0; v_i < 7; v_i++) check_arabic_safe("eo pow ar desc", mth_get_var_desc(TOOL_EVENODD, 1, v_i, 1));
+        for (int m = 1; m <= 2; m++) {
+            for (int v_i = 0; v_i < 3; v_i++) check_arabic_safe("parab vdir ar desc", mth_get_var_desc(TOOL_PARAB_REV, m, v_i, 1));
+        }
+        for (int v_i = 0; v_i < 3; v_i++) check_arabic_safe("inv pow ar desc", mth_get_var_desc(TOOL_INV_ZERO, 3, v_i, 1));
+        for (int m = 1; m <= 2; m++) {
+            for (int v_i = 0; v_i < 6; v_i++) check_arabic_safe("comp mode ar desc", mth_get_var_desc(TOOL_COMP, m, v_i, 1));
+        }
+
+        /* Stripped-text parity for all new mode Ex: highlight strings */
+        static const int new_modes[][3] = {
+            { TOOL_SECANT, 2, 7 }, { TOOL_SECANT, 3, 6 }, { TOOL_SECANT, 4, 5 },
+            { TOOL_POLY, 1, 9 }, { TOOL_EVENODD, 1, 7 },
+            { TOOL_PARAB_REV, 1, 3 }, { TOOL_PARAB_REV, 2, 3 },
+            { TOOL_INV_ZERO, 3, 3 }, { TOOL_COMP, 1, 6 }, { TOOL_COMP, 2, 6 }
+        };
+        for (int r = 0; r < 10; r++) {
+            int tid = new_modes[r][0], ms = new_modes[r][1], vc = new_modes[r][2];
+            const char *plain = mth_get_example(tid, ms);
+            for (int v_i = 0; v_i < vc; v_i++) {
+                const char *hl_s = mth_get_example_hl(tid, ms, v_i);
+                int k = 0;
+                for (int p = 0; hl_s[p] && k < (int)sizeof(g_buf) - 1; p++) {
+                    if (hl_s[p] != '\x01' && hl_s[p] != '\x02') g_buf[k++] = hl_s[p];
+                }
+                g_buf[k] = '\0';
+                check_str("new mode ex hl == plain", g_buf, plain);
             }
         }
     }

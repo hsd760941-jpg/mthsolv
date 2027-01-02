@@ -26,11 +26,11 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "f(x) = a*x^3 + b*x^2 + c*x + d",
         6,
         {
-            { "a",  "معامل الحد التكعيبي", "Cubic coeff a",      "0"   },
-            { "b",  "معامل الحد التربيعي", "Quadratic coeff b",  "0"   },
-            { "c",  "معامل الحد الخطي",    "Linear coeff c",     "0"   },
-            { "d",  "الحد الثابت",         "Constant term d",    "0"   },
-            { "x1", "قيمة المتغير الأولى", "First value x1",     NULL  },
+            { "a",  "معامل أس تكعيب",  "Coeff of x^3",       "0"   },
+            { "b",  "معامل التربيع",   "Coeff of x^2",       "0"   },
+            { "c",  "معامل السين",     "Coeff of x",         "0"   },
+            { "d",  "الرقم الثابت",    "Constant term",      "0"   },
+            { "x1", "قيمة المتغير الأولى", "First value x1", NULL  },
             { "x2", "قيمة المتغير الثانية اختياري", "Second value (opt)", "opt" }
         }
     },
@@ -40,9 +40,9 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "a*x^2 + b*x + c = 0   (a != 0)",
         3,
         {
-            { "a", "معامل الحد التربيعي", "Quadratic coeff a", NULL },
-            { "b", "معامل الحد الخطي",    "Linear coeff b",    "0"  },
-            { "c", "الحد الثابت",         "Constant term c",   "0"  }
+            { "a", "معامل التربيع", "Coeff of x^2",  NULL },
+            { "b", "معامل السين",   "Coeff of x",    "0"  },
+            { "c", "الرقم الثابت",  "Constant term", "0"  }
         }
     },
     {
@@ -178,12 +178,12 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "a5*x^5+a4*x^4+...+a1*x+a0",
         6,
         {
-            { "a5", "معامل القوة الخامسة", "Coeff of x^5",       "0" },
-            { "a4", "معامل القوة الرابعة", "Coeff of x^4",       "0" },
-            { "a3", "معامل القوة الثالثة", "Coeff of x^3",       "0" },
-            { "a2", "معامل القوة الثانية", "Coeff of x^2",       "0" },
-            { "a1", "معامل القوة الأولى",  "Coeff of x",         "0" },
-            { "a0", "الحد الثابت والمقطع", "Constant / y-int",   "0" }
+            { "a5", "معامل أس خمسة",        "Coeff of x^5",       "0" },
+            { "a4", "معامل أس أربعة",       "Coeff of x^4",       "0" },
+            { "a3", "معامل أس تكعيب",       "Coeff of x^3",       "0" },
+            { "a2", "معامل التربيع",        "Coeff of x^2",       "0" },
+            { "a1", "معامل السين",          "Coeff of x",         "0" },
+            { "a0", "الرقم الثابت والمقطع", "Constant / y-int",   "0" }
         }
     },
     {
@@ -193,9 +193,9 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         4,
         {
             { "a", "معامل المتغير بالبسط",  "Variable coeff a",  NULL },
-            { "b", "الحد الثابت بالبسط",    "Constant term b",   "0"  },
+            { "b", "الرقم الثابت بالبسط",   "Constant term b",   "0"  },
             { "c", "معامل المقام أو الخارج", "Denom/outer coeff c", "0" },
-            { "d", "الحد الثابت بالمقام",   "Denom constant d",  "0"  }
+            { "d", "الرقم الثابت بالمقام",  "Denom constant d",  "0"  }
         }
     },
     {
@@ -204,12 +204,12 @@ static const MathToolDef g_tools[MTH_TOOL_COUNT] = {
         "f=ax^2+bx+c | g=mx+n | c",
         6,
         {
-            { "a", "معامل الحد التربيعي للدالة الأولى", "f(x) x^2 coeff a",  "0" },
-            { "b", "معامل الحد الخطي للدالة الأولى",    "f(x) x coeff b",    "0" },
-            { "c", "الحد الثابت للدالة الأولى",         "f(x) constant c",   "0" },
-            { "m", "معامل المتغير للدالة الثانية",      "g(x) slope m",      "0" },
-            { "n", "الحد الثابت للدالة الثانية",        "g(x) constant n",   "0" },
-            { "x", "قيمة التعويض المطلوبة",             "Eval point c",      "0" }
+            { "a", "معامل التربيع للدالة الأولى", "f(x) x^2 coeff a",  "0" },
+            { "b", "معامل السين للدالة الأولى",   "f(x) x coeff b",    "0" },
+            { "c", "الرقم الثابت للدالة الأولى",  "f(x) constant c",   "0" },
+            { "m", "معامل السين للدالة الثانية",  "g(x) x coeff m",    "0" },
+            { "n", "الرقم الثابت للدالة الثانية", "g(x) constant n",   "0" },
+            { "x", "قيمة التعويض المطلوبة",       "Eval point c",      "0" }
         }
     }
 };
@@ -253,7 +253,10 @@ static EvenOddRes  g_eo_res;
 static InvZeroRes  g_inv_res;
 static InvRatRes   g_inv_rat_res;
 static InvRootRes  g_inv_root_res;
+static InvPowRes   g_inv_pow_res;
 static CompRes     g_comp_res;
+static double      g_echo_rate;
+static int         g_yint_def;
 
 static void set_str(char *dst, int dst_sz, const char *src)
 {
@@ -505,7 +508,14 @@ const char *mth_interval_mode_desc(int mode)
 const char *mth_get_mode_tag(int tool_id, int mode_sel)
 {
     if (tool_id == TOOL_SECANT) {
-        return (mode_sel == 1) ? "FX" : "2PTS";
+        if (mode_sel == 1) return "POLY";
+        if (mode_sel == 2) return "POW";
+        if (mode_sel == 3) return "ROOT";
+        if (mode_sel == 4) return "FRAC";
+        return "2PTS";
+    }
+    if (tool_id == TOOL_POLY) {
+        return (mode_sel == 1) ? "POW" : "CUBIC";
     }
     if (tool_id == TOOL_INTERVAL) {
         if (mode_sel <= 9)  return "INTV";
@@ -523,13 +533,27 @@ const char *mth_get_mode_tag(int tool_id, int mode_sel)
     if (tool_id == TOOL_PARAB_V || tool_id == TOOL_PARAB_H) {
         return (mode_sel == 1) ? "DIR" : "STD";
     }
+    if (tool_id == TOOL_PARAB_REV) {
+        if (mode_sel == 1) return "V+Dy";
+        if (mode_sel == 2) return "V+Dx";
+        return "V+F";
+    }
     if (tool_id == TOOL_DISC) {
         return (mode_sel == 1) ? "RAT" : "PW";
+    }
+    if (tool_id == TOOL_EVENODD) {
+        return (mode_sel == 1) ? "POW" : "POLY5";
     }
     if (tool_id == TOOL_INV_ZERO) {
         if (mode_sel == 1) return "RAT";
         if (mode_sel == 2) return "ROOT";
+        if (mode_sel == 3) return "POW";
         return "LIN";
+    }
+    if (tool_id == TOOL_COMP) {
+        if (mode_sel == 1) return "L,Q";
+        if (mode_sel == 2) return "P,L";
+        return "Q,L";
     }
     if (tool_id == TOOL_TRIG6)   return mth_trig_name(mode_sel);
     if (tool_id == TOOL_TRIG_EQ) return mth_teq_name(mode_sel);
@@ -541,10 +565,15 @@ const char *mth_get_example(int tool_id, int mode_sel)
 {
     switch (tool_id) {
     case TOOL_SECANT:
+        if (mode_sel == 1) return "Ex: 0x^3+3x^2-8x+2 on [4,8] -> m=28";
+        if (mode_sel == 2) return "Ex: 1x^4-2x^2+0 on [1,3] -> m=32";
+        if (mode_sel == 3) return "Ex: 1*sqrt(1x+1)+0 on [3,8] -> m=0.2";
+        if (mode_sel == 4) return "Ex: 6/(1x+1) on [1,2] -> m=-1";
+        return "Ex: (0, 0) & (1, 4) -> m = 4";
+    case TOOL_POLY:
         return (mode_sel == 1)
-            ? "Ex: 0x^3+3x^2-8x+2 on [4,8] -> m=28"
-            : "Ex: (0, 0) & (1, 4) -> m = 4";
-    case TOOL_POLY:     return "Ex: x^3+0x^2+3x+0, x1=0, x2=1 -> m=4";
+            ? "Ex: 1x^4-2x^2+0x^1+0, x1=1, x2=3 -> m=32"
+            : "Ex: x^3+0x^2+3x+0, x1=0, x2=1 -> m=4";
     case TOOL_QUAD:     return "Ex: x^2-5x+6=0 -> x=3,2  V=(2.5,-0.25)";
     case TOOL_INTERVAL:
         if (mode_sel == 10) return "Ex: sqrt(x+2) -> [-2, inf)";
@@ -570,17 +599,27 @@ const char *mth_get_example(int tool_id, int mode_sel)
         return (mode_sel == 1)
             ? "Ex: (y+5)^2=24(x-1) -> A=5, M=24, B=-1"
             : "Ex: (y+5)^2=24(x-1) -> h=1, k=-5, 4c=24";
-    case TOOL_PARAB_REV:return "Ex: V=(4,-3), F=(4,-1) -> 4c=8";
+    case TOOL_PARAB_REV:
+        if (mode_sel == 1) return "Ex: V=(4,-3), y=-5 -> c=2, 4c=8";
+        if (mode_sel == 2) return "Ex: V=(1,-5), x=-5 -> c=6, 4c=24";
+        return "Ex: V=(4,-3), F=(4,-1) -> 4c=8";
     case TOOL_DISC:
         return (mode_sel == 1)
             ? "Ex: (x^2+0x-4)/(x-2) @x0=2 -> 0/0"
             : "Ex: P1=3x-1, P2=1x+3 at x0=2 -> L=5";
-    case TOOL_EVENODD:  return "Ex: 2x^4-3x^2+5 -> Even, y=5";
+    case TOOL_EVENODD:
+        return (mode_sel == 1)
+            ? "Ex: 1x^4-3x^2+0x^1+5 -> Even, y=5"
+            : "Ex: 2x^4-3x^2+5 -> Even, y=5";
     case TOOL_INV_ZERO:
         if (mode_sel == 1) return "Ex: (2x+1)/(x-3) -> (3x+1)/(x-2)";
         if (mode_sel == 2) return "Ex: sqrt(x-2)+3 -> (x-3)^2+2";
+        if (mode_sel == 3) return "Ex: 1x^3-2 -> cbrt(x+2), z=1.2599";
         return "Ex: 2x-3 -> (x+3)/2, z=3/2";
-    case TOOL_COMP:     return "Ex: f=x^2+2x+1, g=3x-2, c=2";
+    case TOOL_COMP:
+        if (mode_sel == 1) return "Ex: f=2x-3, g=1x^2+0x+1, c=2 -> gof=2";
+        if (mode_sel == 2) return "Ex: f=1x^3+1, g=2x-1, c=2 -> fog=28";
+        return "Ex: f=x^2+2x+1, g=3x-2, c=2";
     default:            return "";
     }
 }
@@ -600,6 +639,36 @@ const char *mth_get_example_hl(int tool_id, int mode_sel, int focus_var)
             case 5: return "Ex: 0x^3+3x^2-8x+2 on [4," "\x01" "8" "\x02" "] -> m=28";
             default: break;
             }
+        } else if (mode_sel == 2) {
+            switch (focus_var) {
+            case 0: return "Ex: " "\x01" "1" "\x02" "x^4-2x^2+0 on [1,3] -> m=32";
+            case 1: return "Ex: 1x" "\x01" "^4" "\x02" "-2x^2+0 on [1,3] -> m=32";
+            case 2: return "Ex: 1x^4" "\x01" "-2" "\x02" "x^2+0 on [1,3] -> m=32";
+            case 3: return "Ex: 1x^4-2x" "\x01" "^2" "\x02" "+0 on [1,3] -> m=32";
+            case 4: return "Ex: 1x^4-2x^2+" "\x01" "0" "\x02" " on [1,3] -> m=32";
+            case 5: return "Ex: 1x^4-2x^2+0 on [" "\x01" "1" "\x02" ",3] -> m=32";
+            case 6: return "Ex: 1x^4-2x^2+0 on [1," "\x01" "3" "\x02" "] -> m=32";
+            default: break;
+            }
+        } else if (mode_sel == 3) {
+            switch (focus_var) {
+            case 0: return "Ex: " "\x01" "1" "\x02" "*sqrt(1x+1)+0 on [3,8] -> m=0.2";
+            case 1: return "Ex: 1*sqrt(" "\x01" "1x" "\x02" "+1)+0 on [3,8] -> m=0.2";
+            case 2: return "Ex: 1*sqrt(1x+" "\x01" "1" "\x02" ")+0 on [3,8] -> m=0.2";
+            case 3: return "Ex: 1*sqrt(1x+1)+" "\x01" "0" "\x02" " on [3,8] -> m=0.2";
+            case 4: return "Ex: 1*sqrt(1x+1)+0 on [" "\x01" "3" "\x02" ",8] -> m=0.2";
+            case 5: return "Ex: 1*sqrt(1x+1)+0 on [3," "\x01" "8" "\x02" "] -> m=0.2";
+            default: break;
+            }
+        } else if (mode_sel == 4) {
+            switch (focus_var) {
+            case 0: return "Ex: " "\x01" "6" "\x02" "/(1x+1) on [1,2] -> m=-1";
+            case 1: return "Ex: 6/(" "\x01" "1x" "\x02" "+1) on [1,2] -> m=-1";
+            case 2: return "Ex: 6/(1x+" "\x01" "1" "\x02" ") on [1,2] -> m=-1";
+            case 3: return "Ex: 6/(1x+1) on [" "\x01" "1" "\x02" ",2] -> m=-1";
+            case 4: return "Ex: 6/(1x+1) on [1," "\x01" "2" "\x02" "] -> m=-1";
+            default: break;
+            }
         } else {
             switch (focus_var) {
             case 0: return "Ex: (" "\x01" "0" "\x02" ", 0) & (1, 4) -> m = 4";
@@ -611,14 +680,29 @@ const char *mth_get_example_hl(int tool_id, int mode_sel, int focus_var)
         }
         break;
     case TOOL_POLY:
-        switch (focus_var) {
-        case 0: return "Ex: " "\x01" "x^3" "\x02" "+0x^2+3x+0, x1=0, x2=1 -> m=4";
-        case 1: return "Ex: x^3+" "\x01" "0x^2" "\x02" "+3x+0, x1=0, x2=1 -> m=4";
-        case 2: return "Ex: x^3+0x^2+" "\x01" "3x" "\x02" "+0, x1=0, x2=1 -> m=4";
-        case 3: return "Ex: x^3+0x^2+3x+" "\x01" "0" "\x02" ", x1=0, x2=1 -> m=4";
-        case 4: return "Ex: x^3+0x^2+3x+0, " "\x01" "x1=0" "\x02" ", x2=1 -> m=4";
-        case 5: return "Ex: x^3+0x^2+3x+0, x1=0, " "\x01" "x2=1" "\x02" " -> m=4";
-        default: break;
+        if (mode_sel == 1) {
+            switch (focus_var) {
+            case 0: return "Ex: " "\x01" "1" "\x02" "x^4-2x^2+0x^1+0, x1=1, x2=3 -> m=32";
+            case 1: return "Ex: 1x" "\x01" "^4" "\x02" "-2x^2+0x^1+0, x1=1, x2=3 -> m=32";
+            case 2: return "Ex: 1x^4" "\x01" "-2" "\x02" "x^2+0x^1+0, x1=1, x2=3 -> m=32";
+            case 3: return "Ex: 1x^4-2x" "\x01" "^2" "\x02" "+0x^1+0, x1=1, x2=3 -> m=32";
+            case 4: return "Ex: 1x^4-2x^2+" "\x01" "0" "\x02" "x^1+0, x1=1, x2=3 -> m=32";
+            case 5: return "Ex: 1x^4-2x^2+0x" "\x01" "^1" "\x02" "+0, x1=1, x2=3 -> m=32";
+            case 6: return "Ex: 1x^4-2x^2+0x^1+" "\x01" "0" "\x02" ", x1=1, x2=3 -> m=32";
+            case 7: return "Ex: 1x^4-2x^2+0x^1+0, " "\x01" "x1=1" "\x02" ", x2=3 -> m=32";
+            case 8: return "Ex: 1x^4-2x^2+0x^1+0, x1=1, " "\x01" "x2=3" "\x02" " -> m=32";
+            default: break;
+            }
+        } else {
+            switch (focus_var) {
+            case 0: return "Ex: " "\x01" "x^3" "\x02" "+0x^2+3x+0, x1=0, x2=1 -> m=4";
+            case 1: return "Ex: x^3+" "\x01" "0x^2" "\x02" "+3x+0, x1=0, x2=1 -> m=4";
+            case 2: return "Ex: x^3+0x^2+" "\x01" "3x" "\x02" "+0, x1=0, x2=1 -> m=4";
+            case 3: return "Ex: x^3+0x^2+3x+" "\x01" "0" "\x02" ", x1=0, x2=1 -> m=4";
+            case 4: return "Ex: x^3+0x^2+3x+0, " "\x01" "x1=0" "\x02" ", x2=1 -> m=4";
+            case 5: return "Ex: x^3+0x^2+3x+0, x1=0, " "\x01" "x2=1" "\x02" " -> m=4";
+            default: break;
+            }
         }
         break;
     case TOOL_QUAD:
@@ -735,12 +819,28 @@ const char *mth_get_example_hl(int tool_id, int mode_sel, int focus_var)
         }
         break;
     case TOOL_PARAB_REV:
-        switch (focus_var) {
-        case 0: return "Ex: V=(" "\x01" "4" "\x02" ",-3), F=(4,-1) -> 4c=8";
-        case 1: return "Ex: V=(4," "\x01" "-3" "\x02" "), F=(4,-1) -> 4c=8";
-        case 2: return "Ex: V=(4,-3), F=(" "\x01" "4" "\x02" ",-1) -> 4c=8";
-        case 3: return "Ex: V=(4,-3), F=(4," "\x01" "-1" "\x02" ") -> 4c=8";
-        default: break;
+        if (mode_sel == 1) {
+            switch (focus_var) {
+            case 0: return "Ex: V=(" "\x01" "4" "\x02" ",-3), y=-5 -> c=2, 4c=8";
+            case 1: return "Ex: V=(4," "\x01" "-3" "\x02" "), y=-5 -> c=2, 4c=8";
+            case 2: return "Ex: V=(4,-3), " "\x01" "y=-5" "\x02" " -> c=2, 4c=8";
+            default: break;
+            }
+        } else if (mode_sel == 2) {
+            switch (focus_var) {
+            case 0: return "Ex: V=(" "\x01" "1" "\x02" ",-5), x=-5 -> c=6, 4c=24";
+            case 1: return "Ex: V=(1," "\x01" "-5" "\x02" "), x=-5 -> c=6, 4c=24";
+            case 2: return "Ex: V=(1,-5), " "\x01" "x=-5" "\x02" " -> c=6, 4c=24";
+            default: break;
+            }
+        } else {
+            switch (focus_var) {
+            case 0: return "Ex: V=(" "\x01" "4" "\x02" ",-3), F=(4,-1) -> 4c=8";
+            case 1: return "Ex: V=(4," "\x01" "-3" "\x02" "), F=(4,-1) -> 4c=8";
+            case 2: return "Ex: V=(4,-3), F=(" "\x01" "4" "\x02" ",-1) -> 4c=8";
+            case 3: return "Ex: V=(4,-3), F=(4," "\x01" "-1" "\x02" ") -> 4c=8";
+            default: break;
+            }
         }
         break;
     case TOOL_DISC:
@@ -766,11 +866,24 @@ const char *mth_get_example_hl(int tool_id, int mode_sel, int focus_var)
         }
         break;
     case TOOL_EVENODD:
-        switch (focus_var) {
-        case 1: return "Ex: " "\x01" "2x^4" "\x02" "-3x^2+5 -> Even, y=5";
-        case 3: return "Ex: 2x^4" "\x01" "-3x^2" "\x02" "+5 -> Even, y=5";
-        case 5: return "Ex: 2x^4-3x^2+" "\x01" "5" "\x02" " -> Even, " "\x01" "y=5" "\x02";
-        default: break;
+        if (mode_sel == 1) {
+            switch (focus_var) {
+            case 0: return "Ex: " "\x01" "1" "\x02" "x^4-3x^2+0x^1+5 -> Even, y=5";
+            case 1: return "Ex: 1x" "\x01" "^4" "\x02" "-3x^2+0x^1+5 -> Even, y=5";
+            case 2: return "Ex: 1x^4" "\x01" "-3" "\x02" "x^2+0x^1+5 -> Even, y=5";
+            case 3: return "Ex: 1x^4-3x" "\x01" "^2" "\x02" "+0x^1+5 -> Even, y=5";
+            case 4: return "Ex: 1x^4-3x^2+" "\x01" "0" "\x02" "x^1+5 -> Even, y=5";
+            case 5: return "Ex: 1x^4-3x^2+0x" "\x01" "^1" "\x02" "+5 -> Even, y=5";
+            case 6: return "Ex: 1x^4-3x^2+0x^1+" "\x01" "5" "\x02" " -> Even, " "\x01" "y=5" "\x02";
+            default: break;
+            }
+        } else {
+            switch (focus_var) {
+            case 1: return "Ex: " "\x01" "2x^4" "\x02" "-3x^2+5 -> Even, y=5";
+            case 3: return "Ex: 2x^4" "\x01" "-3x^2" "\x02" "+5 -> Even, y=5";
+            case 5: return "Ex: 2x^4-3x^2+" "\x01" "5" "\x02" " -> Even, " "\x01" "y=5" "\x02";
+            default: break;
+            }
         }
         break;
     case TOOL_INV_ZERO:
@@ -789,20 +902,49 @@ const char *mth_get_example_hl(int tool_id, int mode_sel, int focus_var)
             case 2: return "Ex: sqrt(x-2)+" "\x01" "3" "\x02" " -> (x-3)^2+2";
             default: break;
             }
+        } else if (mode_sel == 3) {
+            switch (focus_var) {
+            case 0: return "Ex: " "\x01" "1" "\x02" "x^3-2 -> cbrt(x+2), z=1.2599";
+            case 1: return "Ex: 1x" "\x01" "^3" "\x02" "-2 -> cbrt(x+2), z=1.2599";
+            case 2: return "Ex: 1x^3" "\x01" "-2" "\x02" " -> cbrt(x+2), z=1.2599";
+            default: break;
+            }
         } else {
             if (focus_var == 0) return "Ex: " "\x01" "2x" "\x02" "-3 -> (x+3)/2, z=3/2";
             if (focus_var == 1) return "Ex: 2x" "\x01" "-3" "\x02" " -> (x+3)/2, z=3/2";
         }
         break;
     case TOOL_COMP:
-        switch (focus_var) {
-        case 0: return "Ex: f=" "\x01" "x^2" "\x02" "+2x+1, g=3x-2, c=2";
-        case 1: return "Ex: f=x^2+" "\x01" "2x" "\x02" "+1, g=3x-2, c=2";
-        case 2: return "Ex: f=x^2+2x+" "\x01" "1" "\x02" ", g=3x-2, c=2";
-        case 3: return "Ex: f=x^2+2x+1, g=" "\x01" "3x" "\x02" "-2, c=2";
-        case 4: return "Ex: f=x^2+2x+1, g=3x" "\x01" "-2" "\x02" ", c=2";
-        case 5: return "Ex: f=x^2+2x+1, g=3x-2, " "\x01" "c=2" "\x02";
-        default: break;
+        if (mode_sel == 1) {
+            switch (focus_var) {
+            case 0: return "Ex: f=" "\x01" "2x" "\x02" "-3, g=1x^2+0x+1, c=2 -> gof=2";
+            case 1: return "Ex: f=2x" "\x01" "-3" "\x02" ", g=1x^2+0x+1, c=2 -> gof=2";
+            case 2: return "Ex: f=2x-3, g=" "\x01" "1x^2" "\x02" "+0x+1, c=2 -> gof=2";
+            case 3: return "Ex: f=2x-3, g=1x^2+" "\x01" "0x" "\x02" "+1, c=2 -> gof=2";
+            case 4: return "Ex: f=2x-3, g=1x^2+0x+" "\x01" "1" "\x02" ", c=2 -> gof=2";
+            case 5: return "Ex: f=2x-3, g=1x^2+0x+1, " "\x01" "c=2" "\x02" " -> gof=2";
+            default: break;
+            }
+        } else if (mode_sel == 2) {
+            switch (focus_var) {
+            case 0: return "Ex: f=" "\x01" "1" "\x02" "x^3+1, g=2x-1, c=2 -> fog=28";
+            case 1: return "Ex: f=1x" "\x01" "^3" "\x02" "+1, g=2x-1, c=2 -> fog=28";
+            case 2: return "Ex: f=1x^3+" "\x01" "1" "\x02" ", g=2x-1, c=2 -> fog=28";
+            case 3: return "Ex: f=1x^3+1, g=" "\x01" "2x" "\x02" "-1, c=2 -> fog=28";
+            case 4: return "Ex: f=1x^3+1, g=2x" "\x01" "-1" "\x02" ", c=2 -> fog=28";
+            case 5: return "Ex: f=1x^3+1, g=2x-1, " "\x01" "c=2" "\x02" " -> fog=28";
+            default: break;
+            }
+        } else {
+            switch (focus_var) {
+            case 0: return "Ex: f=" "\x01" "x^2" "\x02" "+2x+1, g=3x-2, c=2";
+            case 1: return "Ex: f=x^2+" "\x01" "2x" "\x02" "+1, g=3x-2, c=2";
+            case 2: return "Ex: f=x^2+2x+" "\x01" "1" "\x02" ", g=3x-2, c=2";
+            case 3: return "Ex: f=x^2+2x+1, g=" "\x01" "3x" "\x02" "-2, c=2";
+            case 4: return "Ex: f=x^2+2x+1, g=3x" "\x01" "-2" "\x02" ", c=2";
+            case 5: return "Ex: f=x^2+2x+1, g=3x-2, " "\x01" "c=2" "\x02";
+            default: break;
+            }
         }
         break;
     default:
@@ -814,25 +956,76 @@ const char *mth_get_example_hl(int tool_id, int mode_sel, int focus_var)
 /* Explicit unabbreviated variable description (pure Arabic when is_ar=1) */
 const char *mth_get_var_desc(int tool_id, int mode_sel, int var_idx, int is_ar)
 {
-    if (tool_id == TOOL_SECANT && mode_sel == 1) {
-        switch (var_idx) {
-        case 0: return is_ar ? "معامل الحد التكعيبي" : "Cubic coeff a";
-        case 1: return is_ar ? "معامل الحد التربيعي" : "Quadratic coeff b";
-        case 2: return is_ar ? "معامل الحد الخطي"    : "Linear coeff c";
-        case 3: return is_ar ? "الحد الثابت"         : "Constant term d";
-        case 4: return is_ar ? "بداية الفترة"        : "Interval start x1";
-        default:return is_ar ? "نهاية الفترة"        : "Interval end x2";
+    if (tool_id == TOOL_SECANT) {
+        if (mode_sel == 1) {
+            switch (var_idx) {
+            case 0: return is_ar ? "معامل أس تكعيب"  : "Coeff of x^3";
+            case 1: return is_ar ? "معامل التربيع"   : "Coeff of x^2";
+            case 2: return is_ar ? "معامل السين"     : "Coeff of x";
+            case 3: return is_ar ? "الرقم الثابت"    : "Constant term d";
+            case 4: return is_ar ? "بداية الفترة"    : "Interval start x1";
+            default:return is_ar ? "نهاية الفترة"    : "Interval end x2";
+            }
         }
+        if (mode_sel == 2) {
+            switch (var_idx) {
+            case 0: return is_ar ? "معامل الحد الأول"  : "First coeff a";
+            case 1: return is_ar ? "أس الحد الأول"     : "First power p";
+            case 2: return is_ar ? "معامل الحد الثاني" : "Second coeff b";
+            case 3: return is_ar ? "أس الحد الثاني"    : "Second power q";
+            case 4: return is_ar ? "الرقم الثابت"      : "Constant term c";
+            case 5: return is_ar ? "بداية الفترة"      : "Interval start x1";
+            default:return is_ar ? "نهاية الفترة"      : "Interval end x2";
+            }
+        }
+        if (mode_sel == 3) {
+            switch (var_idx) {
+            case 0: return is_ar ? "معامل الجذر الخارجي"     : "Outer coeff a";
+            case 1: return is_ar ? "معامل السين تحت الجذر"   : "Inner x coeff b";
+            case 2: return is_ar ? "الرقم الثابت تحت الجذر"  : "Inner constant c";
+            case 3: return is_ar ? "الرقم الثابت خارج الجذر" : "Outer constant d";
+            case 4: return is_ar ? "بداية الفترة"            : "Interval start x1";
+            default:return is_ar ? "نهاية الفترة"            : "Interval end x2";
+            }
+        }
+        if (mode_sel == 4) {
+            switch (var_idx) {
+            case 0: return is_ar ? "قيمة البسط الثابت"     : "Numerator a";
+            case 1: return is_ar ? "معامل السين بالمقام"   : "Denom x coeff b";
+            case 2: return is_ar ? "الرقم الثابت بالمقام"  : "Denom constant c";
+            case 3: return is_ar ? "بداية الفترة"          : "Interval start x1";
+            default:return is_ar ? "نهاية الفترة"          : "Interval end x2";
+            }
+        }
+    }
+    if ((tool_id == TOOL_POLY || tool_id == TOOL_EVENODD) && mode_sel == 1) {
+        switch (var_idx) {
+        case 0: return is_ar ? "معامل الحد الأول"            : "Term 1 coeff c1";
+        case 1: return is_ar ? "أس الحد الأول"               : "Term 1 power p1";
+        case 2: return is_ar ? "معامل الحد الثاني"           : "Term 2 coeff c2";
+        case 3: return is_ar ? "أس الحد الثاني"              : "Term 2 power p2";
+        case 4: return is_ar ? "معامل الحد الثالث"           : "Term 3 coeff c3";
+        case 5: return is_ar ? "أس الحد الثالث"              : "Term 3 power p3";
+        case 6: return is_ar ? "الرقم الثابت والمقطع"        : "Constant / y-int k";
+        case 7: return is_ar ? "قيمة المتغير الأولى"         : "First value x1";
+        default:return is_ar ? "قيمة المتغير الثانية اختياري": "Second value (opt)";
+        }
+    }
+    if (tool_id == TOOL_PARAB_REV && mode_sel >= 1) {
+        if (var_idx == 0) return is_ar ? "إحداثي السين للرأس" : "Vertex X coord h";
+        if (var_idx == 1) return is_ar ? "إحداثي الصاد للرأس" : "Vertex Y coord k";
+        if (mode_sel == 1) return is_ar ? "قيمة معادلة الدليل الأفقي" : "Directrix y = d";
+        return is_ar ? "قيمة معادلة الدليل الرأسي" : "Directrix x = d";
     }
     if (tool_id == TOOL_INTERVAL) {
         if (mode_sel == 13) {
-            if (var_idx == 0) return is_ar ? "معامل الحد التربيعي بالمقام" : "Quadratic coeff a";
-            if (var_idx == 1) return is_ar ? "معامل الحد الخطي بالمقام"    : "Linear coeff b";
-            return is_ar ? "الحد الثابت بالمقام" : "Constant term c";
+            if (var_idx == 0) return is_ar ? "معامل التربيع بالمقام" : "Coeff of x^2";
+            if (var_idx == 1) return is_ar ? "معامل السين بالمقام"   : "Coeff of x";
+            return is_ar ? "الرقم الثابت بالمقام" : "Constant term c";
         }
         if (mode_sel >= 10 && mode_sel <= 12) {
             if (var_idx == 0) return is_ar ? "معامل المتغير" : "Variable coeff a";
-            return is_ar ? "الحد الثابت المضاف" : "Constant term b";
+            return is_ar ? "الرقم الثابت المضاف" : "Constant term b";
         }
         if (mode_sel == 14) {
             return is_ar ? "كثيرة الحدود مجالها جميع الأعداد الحقيقية" : "All real numbers";
@@ -854,24 +1047,53 @@ const char *mth_get_var_desc(int tool_id, int mode_sel, int var_idx, int is_ar)
         case 0: return is_ar ? "النقطة المختبرة للاتصال" : "Test point x0";
         case 1: return is_ar ? "معامل التربيع بالبسط"    : "Num x^2 coeff p";
         case 2: return is_ar ? "معامل السين بالبسط"      : "Num x coeff q";
-        case 3: return is_ar ? "الحد الثابت بالبسط"      : "Num constant r";
+        case 3: return is_ar ? "الرقم الثابت بالبسط"     : "Num constant r";
         case 4: return is_ar ? "معامل السين بالمقام"     : "Den x coeff a";
-        default:return is_ar ? "الحد الثابت بالمقام"     : "Den constant b";
+        default:return is_ar ? "الرقم الثابت بالمقام"    : "Den constant b";
         }
     }
-    if (tool_id == TOOL_INV_ZERO && mode_sel == 1) {
-        switch (var_idx) {
-        case 0: return is_ar ? "معامل السين بالبسط"  : "Num x coeff a";
-        case 1: return is_ar ? "الحد الثابت بالبسط"  : "Num constant b";
-        case 2: return is_ar ? "معامل السين بالمقام" : "Den x coeff c";
-        default:return is_ar ? "الحد الثابت بالمقام" : "Den constant d";
+    if (tool_id == TOOL_INV_ZERO) {
+        if (mode_sel == 1) {
+            switch (var_idx) {
+            case 0: return is_ar ? "معامل السين بالبسط"  : "Num x coeff a";
+            case 1: return is_ar ? "الرقم الثابت بالبسط" : "Num constant b";
+            case 2: return is_ar ? "معامل السين بالمقام" : "Den x coeff c";
+            default:return is_ar ? "الرقم الثابت بالمقام": "Den constant d";
+            }
+        }
+        if (mode_sel == 2) {
+            switch (var_idx) {
+            case 0: return is_ar ? "معامل السين تحت الجذر" : "Inner coeff a";
+            case 1: return is_ar ? "الرقم الثابت تحت الجذر": "Inner constant b";
+            default:return is_ar ? "الرقم الثابت خارج الجذر": "Outer shift c";
+            }
+        }
+        if (mode_sel == 3) {
+            switch (var_idx) {
+            case 0: return is_ar ? "معامل المتغير" : "Coeff of x^n";
+            case 1: return is_ar ? "قيمة الأس"     : "Exponent n";
+            default:return is_ar ? "الرقم الثابت"  : "Constant term c";
+            }
         }
     }
-    if (tool_id == TOOL_INV_ZERO && mode_sel == 2) {
+    if (tool_id == TOOL_COMP && mode_sel == 1) {
         switch (var_idx) {
-        case 0: return is_ar ? "معامل السين تحت الجذر" : "Inner coeff a";
-        case 1: return is_ar ? "الثابت تحت الجذر"      : "Inner constant b";
-        default:return is_ar ? "الثابت خارج الجذر"     : "Outer shift c";
+        case 0: return is_ar ? "معامل السين للدالة الأولى"   : "f(x) x coeff m";
+        case 1: return is_ar ? "الرقم الثابت للدالة الأولى"  : "f(x) constant n";
+        case 2: return is_ar ? "معامل التربيع للدالة الثانية": "g(x) x^2 coeff a";
+        case 3: return is_ar ? "معامل السين للدالة الثانية"  : "g(x) x coeff b";
+        case 4: return is_ar ? "الرقم الثابت للدالة الثانية" : "g(x) constant c";
+        default:return is_ar ? "قيمة التعويض المطلوبة"       : "Eval point c";
+        }
+    }
+    if (tool_id == TOOL_COMP && mode_sel == 2) {
+        switch (var_idx) {
+        case 0: return is_ar ? "معامل القوة للدالة الأولى"   : "f(x) coeff a";
+        case 1: return is_ar ? "أس الدالة الأولى"            : "f(x) power p";
+        case 2: return is_ar ? "الرقم الثابت للدالة الأولى"  : "f(x) constant c";
+        case 3: return is_ar ? "معامل السين للدالة الثانية"  : "g(x) x coeff m";
+        case 4: return is_ar ? "الرقم الثابت للدالة الثانية" : "g(x) constant n";
+        default:return is_ar ? "قيمة التعويض المطلوبة"       : "Eval point c";
         }
     }
 
@@ -937,6 +1159,26 @@ static void append_echo_shift(char *out, int out_sz, const char *var,
     if (squared) append_str(out, out_sz, "^2");
 }
 
+static void append_echo_pow_term(char *out, int out_sz,
+                                 const char *raw_c, const char *def_c,
+                                 const char *raw_p, const char *def_p,
+                                 int is_first, int hl_c, int hl_p)
+{
+    const char *vc = echo_val(raw_c, def_c);
+    const char *vp = echo_val(raw_p, def_p);
+    if (!is_first && vc[0] != '-') {
+        append_str(out, out_sz, "+");
+    }
+    hl_on(out, out_sz, hl_c);
+    append_str(out, out_sz, vc);
+    hl_off(out, out_sz, hl_c);
+    append_str(out, out_sz, "x");
+    hl_on(out, out_sz, hl_p);
+    append_str(out, out_sz, "^");
+    append_str(out, out_sz, vp);
+    hl_off(out, out_sz, hl_p);
+}
+
 /* Pure-LTR entered-equation echo line with active-field \x01..\x02 Gold markers */
 void mth_build_echo_hl(int tool_id, const char inputs[MTH_MAX_VARS][18],
                        int mode_sel, int quad_sel, int focus_var,
@@ -960,6 +1202,53 @@ void mth_build_echo_hl(int tool_id, const char inputs[MTH_MAX_VARS][18],
             append_str(out, out_sz, echo_val(inputs[5], "_"));
             hl_off(out, out_sz, focus_var == 5);
             append_str(out, out_sz, "]");
+        } else if (mode_sel == 2) {
+            append_echo_pow_term(out, out_sz, inputs[0], "0", inputs[1], "4", 1, focus_var == 0, focus_var == 1);
+            append_echo_pow_term(out, out_sz, inputs[2], "0", inputs[3], "2", 0, focus_var == 2, focus_var == 3);
+            append_echo_term(out, out_sz, inputs[4], "0", "", 0, focus_var == 4);
+            append_str(out, out_sz, " on [");
+            hl_on(out, out_sz, focus_var == 5);
+            append_str(out, out_sz, echo_val(inputs[5], "_"));
+            hl_off(out, out_sz, focus_var == 5);
+            append_str(out, out_sz, ",");
+            hl_on(out, out_sz, focus_var == 6);
+            append_str(out, out_sz, echo_val(inputs[6], "_"));
+            hl_off(out, out_sz, focus_var == 6);
+            append_str(out, out_sz, "]");
+        } else if (mode_sel == 3) {
+            hl_on(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, echo_val(inputs[0], "1"));
+            hl_off(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, "*sqrt(");
+            append_echo_term(out, out_sz, inputs[1], "1", "x", 1, focus_var == 1);
+            append_echo_term(out, out_sz, inputs[2], "0", "",  0, focus_var == 2);
+            append_str(out, out_sz, ")");
+            append_echo_term(out, out_sz, inputs[3], "0", "",  0, focus_var == 3);
+            append_str(out, out_sz, " [");
+            hl_on(out, out_sz, focus_var == 4);
+            append_str(out, out_sz, echo_val(inputs[4], "_"));
+            hl_off(out, out_sz, focus_var == 4);
+            append_str(out, out_sz, ",");
+            hl_on(out, out_sz, focus_var == 5);
+            append_str(out, out_sz, echo_val(inputs[5], "_"));
+            hl_off(out, out_sz, focus_var == 5);
+            append_str(out, out_sz, "]");
+        } else if (mode_sel == 4) {
+            hl_on(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, echo_val(inputs[0], "1"));
+            hl_off(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, "/(");
+            append_echo_term(out, out_sz, inputs[1], "1", "x", 1, focus_var == 1);
+            append_echo_term(out, out_sz, inputs[2], "0", "",  0, focus_var == 2);
+            append_str(out, out_sz, ") on [");
+            hl_on(out, out_sz, focus_var == 3);
+            append_str(out, out_sz, echo_val(inputs[3], "_"));
+            hl_off(out, out_sz, focus_var == 3);
+            append_str(out, out_sz, ",");
+            hl_on(out, out_sz, focus_var == 4);
+            append_str(out, out_sz, echo_val(inputs[4], "_"));
+            hl_off(out, out_sz, focus_var == 4);
+            append_str(out, out_sz, "]");
         } else {
             append_str(out, out_sz, "(");
             hl_on(out, out_sz, focus_var == 0);
@@ -981,21 +1270,40 @@ void mth_build_echo_hl(int tool_id, const char inputs[MTH_MAX_VARS][18],
         }
         break;
     case TOOL_POLY:
-        append_echo_term(out, out_sz, inputs[0], "0", "x^3", 1, focus_var == 0);
-        append_echo_term(out, out_sz, inputs[1], "0", "x^2", 0, focus_var == 1);
-        append_echo_term(out, out_sz, inputs[2], "0", "x",   0, focus_var == 2);
-        append_echo_term(out, out_sz, inputs[3], "0", "",    0, focus_var == 3);
-        append_str(out, out_sz, "  ");
-        hl_on(out, out_sz, focus_var == 4);
-        append_str(out, out_sz, "x1=");
-        append_str(out, out_sz, echo_val(inputs[4], "_"));
-        hl_off(out, out_sz, focus_var == 4);
-        if (focus_var == 5 || inputs[5][0] != '\0') {
+        if (mode_sel == 1) {
+            append_echo_pow_term(out, out_sz, inputs[0], "0", inputs[1], "4", 1, focus_var == 0, focus_var == 1);
+            append_echo_pow_term(out, out_sz, inputs[2], "0", inputs[3], "2", 0, focus_var == 2, focus_var == 3);
+            append_echo_pow_term(out, out_sz, inputs[4], "0", inputs[5], "1", 0, focus_var == 4, focus_var == 5);
+            append_echo_term(out, out_sz, inputs[6], "0", "", 0, focus_var == 6);
             append_str(out, out_sz, " ");
-            hl_on(out, out_sz, focus_var == 5);
-            append_str(out, out_sz, "x2=");
-            append_str(out, out_sz, echo_val(inputs[5], "_"));
-            hl_off(out, out_sz, focus_var == 5);
+            hl_on(out, out_sz, focus_var == 7);
+            append_str(out, out_sz, "x1=");
+            append_str(out, out_sz, echo_val(inputs[7], "_"));
+            hl_off(out, out_sz, focus_var == 7);
+            if (focus_var == 8 || inputs[8][0] != '\0') {
+                append_str(out, out_sz, " ");
+                hl_on(out, out_sz, focus_var == 8);
+                append_str(out, out_sz, "x2=");
+                append_str(out, out_sz, echo_val(inputs[8], "_"));
+                hl_off(out, out_sz, focus_var == 8);
+            }
+        } else {
+            append_echo_term(out, out_sz, inputs[0], "0", "x^3", 1, focus_var == 0);
+            append_echo_term(out, out_sz, inputs[1], "0", "x^2", 0, focus_var == 1);
+            append_echo_term(out, out_sz, inputs[2], "0", "x",   0, focus_var == 2);
+            append_echo_term(out, out_sz, inputs[3], "0", "",    0, focus_var == 3);
+            append_str(out, out_sz, "  ");
+            hl_on(out, out_sz, focus_var == 4);
+            append_str(out, out_sz, "x1=");
+            append_str(out, out_sz, echo_val(inputs[4], "_"));
+            hl_off(out, out_sz, focus_var == 4);
+            if (focus_var == 5 || inputs[5][0] != '\0') {
+                append_str(out, out_sz, " ");
+                hl_on(out, out_sz, focus_var == 5);
+                append_str(out, out_sz, "x2=");
+                append_str(out, out_sz, echo_val(inputs[5], "_"));
+                hl_off(out, out_sz, focus_var == 5);
+            }
         }
         break;
     case TOOL_QUAD:
@@ -1049,6 +1357,9 @@ void mth_build_echo_hl(int tool_id, const char inputs[MTH_MAX_VARS][18],
         append_str(out, out_sz, " ");
         hl_on(out, out_sz, focus_var == 1);
         append_str(out, out_sz, "r="); append_str(out, out_sz, echo_val(inputs[1], "_"));
+        if (inputs[1][0] != '\0' && parse_double(inputs[1], &g_echo_rate) && g_echo_rate > 1.0) {
+            append_str(out, out_sz, "%");
+        }
         hl_off(out, out_sz, focus_var == 1);
         append_str(out, out_sz, " ");
         hl_on(out, out_sz, focus_var == 2);
@@ -1169,23 +1480,39 @@ void mth_build_echo_hl(int tool_id, const char inputs[MTH_MAX_VARS][18],
         }
         break;
     case TOOL_PARAB_REV:
-        append_str(out, out_sz, "V=(");
-        hl_on(out, out_sz, focus_var == 0);
-        append_str(out, out_sz, echo_val(inputs[0], "_"));
-        hl_off(out, out_sz, focus_var == 0);
-        append_str(out, out_sz, ",");
-        hl_on(out, out_sz, focus_var == 1);
-        append_str(out, out_sz, echo_val(inputs[1], "_"));
-        hl_off(out, out_sz, focus_var == 1);
-        append_str(out, out_sz, ")  F=(");
-        hl_on(out, out_sz, focus_var == 2);
-        append_str(out, out_sz, echo_val(inputs[2], "_"));
-        hl_off(out, out_sz, focus_var == 2);
-        append_str(out, out_sz, ",");
-        hl_on(out, out_sz, focus_var == 3);
-        append_str(out, out_sz, echo_val(inputs[3], "_"));
-        hl_off(out, out_sz, focus_var == 3);
-        append_str(out, out_sz, ")");
+        if (mode_sel == 1 || mode_sel == 2) {
+            append_str(out, out_sz, "V=(");
+            hl_on(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, echo_val(inputs[0], "_"));
+            hl_off(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, ",");
+            hl_on(out, out_sz, focus_var == 1);
+            append_str(out, out_sz, echo_val(inputs[1], "_"));
+            hl_off(out, out_sz, focus_var == 1);
+            append_str(out, out_sz, ")  Dir: ");
+            hl_on(out, out_sz, focus_var == 2);
+            append_str(out, out_sz, (mode_sel == 1) ? "y=" : "x=");
+            append_str(out, out_sz, echo_val(inputs[2], "_"));
+            hl_off(out, out_sz, focus_var == 2);
+        } else {
+            append_str(out, out_sz, "V=(");
+            hl_on(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, echo_val(inputs[0], "_"));
+            hl_off(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, ",");
+            hl_on(out, out_sz, focus_var == 1);
+            append_str(out, out_sz, echo_val(inputs[1], "_"));
+            hl_off(out, out_sz, focus_var == 1);
+            append_str(out, out_sz, ")  F=(");
+            hl_on(out, out_sz, focus_var == 2);
+            append_str(out, out_sz, echo_val(inputs[2], "_"));
+            hl_off(out, out_sz, focus_var == 2);
+            append_str(out, out_sz, ",");
+            hl_on(out, out_sz, focus_var == 3);
+            append_str(out, out_sz, echo_val(inputs[3], "_"));
+            hl_off(out, out_sz, focus_var == 3);
+            append_str(out, out_sz, ")");
+        }
         break;
     case TOOL_DISC:
         if (mode_sel == 1) {
@@ -1215,29 +1542,36 @@ void mth_build_echo_hl(int tool_id, const char inputs[MTH_MAX_VARS][18],
         }
         break;
     case TOOL_EVENODD:
-        hl_on(out, out_sz, focus_var == 0);
-        append_str(out, out_sz, "a5="); append_str(out, out_sz, echo_val(inputs[0], "0"));
-        hl_off(out, out_sz, focus_var == 0);
-        append_str(out, out_sz, " ");
-        hl_on(out, out_sz, focus_var == 1);
-        append_str(out, out_sz, "a4="); append_str(out, out_sz, echo_val(inputs[1], "0"));
-        hl_off(out, out_sz, focus_var == 1);
-        append_str(out, out_sz, " ");
-        hl_on(out, out_sz, focus_var == 2);
-        append_str(out, out_sz, "a3="); append_str(out, out_sz, echo_val(inputs[2], "0"));
-        hl_off(out, out_sz, focus_var == 2);
-        append_str(out, out_sz, " ");
-        hl_on(out, out_sz, focus_var == 3);
-        append_str(out, out_sz, "a2="); append_str(out, out_sz, echo_val(inputs[3], "0"));
-        hl_off(out, out_sz, focus_var == 3);
-        append_str(out, out_sz, " ");
-        hl_on(out, out_sz, focus_var == 4);
-        append_str(out, out_sz, "a1="); append_str(out, out_sz, echo_val(inputs[4], "0"));
-        hl_off(out, out_sz, focus_var == 4);
-        append_str(out, out_sz, " ");
-        hl_on(out, out_sz, focus_var == 5);
-        append_str(out, out_sz, "a0="); append_str(out, out_sz, echo_val(inputs[5], "0"));
-        hl_off(out, out_sz, focus_var == 5);
+        if (mode_sel == 1) {
+            append_echo_pow_term(out, out_sz, inputs[0], "0", inputs[1], "4", 1, focus_var == 0, focus_var == 1);
+            append_echo_pow_term(out, out_sz, inputs[2], "0", inputs[3], "2", 0, focus_var == 2, focus_var == 3);
+            append_echo_pow_term(out, out_sz, inputs[4], "0", inputs[5], "1", 0, focus_var == 4, focus_var == 5);
+            append_echo_term(out, out_sz, inputs[6], "0", "", 0, focus_var == 6);
+        } else {
+            hl_on(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, "a5="); append_str(out, out_sz, echo_val(inputs[0], "0"));
+            hl_off(out, out_sz, focus_var == 0);
+            append_str(out, out_sz, " ");
+            hl_on(out, out_sz, focus_var == 1);
+            append_str(out, out_sz, "a4="); append_str(out, out_sz, echo_val(inputs[1], "0"));
+            hl_off(out, out_sz, focus_var == 1);
+            append_str(out, out_sz, " ");
+            hl_on(out, out_sz, focus_var == 2);
+            append_str(out, out_sz, "a3="); append_str(out, out_sz, echo_val(inputs[2], "0"));
+            hl_off(out, out_sz, focus_var == 2);
+            append_str(out, out_sz, " ");
+            hl_on(out, out_sz, focus_var == 3);
+            append_str(out, out_sz, "a2="); append_str(out, out_sz, echo_val(inputs[3], "0"));
+            hl_off(out, out_sz, focus_var == 3);
+            append_str(out, out_sz, " ");
+            hl_on(out, out_sz, focus_var == 4);
+            append_str(out, out_sz, "a1="); append_str(out, out_sz, echo_val(inputs[4], "0"));
+            hl_off(out, out_sz, focus_var == 4);
+            append_str(out, out_sz, " ");
+            hl_on(out, out_sz, focus_var == 5);
+            append_str(out, out_sz, "a0="); append_str(out, out_sz, echo_val(inputs[5], "0"));
+            hl_off(out, out_sz, focus_var == 5);
+        }
         break;
     case TOOL_INV_ZERO:
         if (mode_sel == 1) {
@@ -1254,6 +1588,10 @@ void mth_build_echo_hl(int tool_id, const char inputs[MTH_MAX_VARS][18],
             append_echo_term(out, out_sz, inputs[1], "0", "",  0, focus_var == 1);
             append_str(out, out_sz, ")");
             append_echo_term(out, out_sz, inputs[2], "0", "",  0, focus_var == 2);
+        } else if (mode_sel == 3) {
+            append_str(out, out_sz, "f(x) = ");
+            append_echo_pow_term(out, out_sz, inputs[0], "1", inputs[1], "3", 1, focus_var == 0, focus_var == 1);
+            append_echo_term(out, out_sz, inputs[2], "0", "", 0, focus_var == 2);
         } else {
             append_str(out, out_sz, "f(x) = ");
             append_echo_term(out, out_sz, inputs[0], "_", "x", 1, focus_var == 0);
@@ -1261,13 +1599,30 @@ void mth_build_echo_hl(int tool_id, const char inputs[MTH_MAX_VARS][18],
         }
         break;
     case TOOL_COMP:
-        append_str(out, out_sz, "f=");
-        append_echo_term(out, out_sz, inputs[0], "0", "x^2", 1, focus_var == 0);
-        append_echo_term(out, out_sz, inputs[1], "0", "x",   0, focus_var == 1);
-        append_echo_term(out, out_sz, inputs[2], "0", "",    0, focus_var == 2);
-        append_str(out, out_sz, " g=");
-        append_echo_term(out, out_sz, inputs[3], "0", "x",   1, focus_var == 3);
-        append_echo_term(out, out_sz, inputs[4], "0", "",    0, focus_var == 4);
+        if (mode_sel == 1) {
+            append_str(out, out_sz, "f=");
+            append_echo_term(out, out_sz, inputs[0], "0", "x", 1, focus_var == 0);
+            append_echo_term(out, out_sz, inputs[1], "0", "",  0, focus_var == 1);
+            append_str(out, out_sz, " g=");
+            append_echo_term(out, out_sz, inputs[2], "0", "x^2", 1, focus_var == 2);
+            append_echo_term(out, out_sz, inputs[3], "0", "x",   0, focus_var == 3);
+            append_echo_term(out, out_sz, inputs[4], "0", "",    0, focus_var == 4);
+        } else if (mode_sel == 2) {
+            append_str(out, out_sz, "f=");
+            append_echo_pow_term(out, out_sz, inputs[0], "1", inputs[1], "3", 1, focus_var == 0, focus_var == 1);
+            append_echo_term(out, out_sz, inputs[2], "0", "", 0, focus_var == 2);
+            append_str(out, out_sz, " g=");
+            append_echo_term(out, out_sz, inputs[3], "1", "x", 1, focus_var == 3);
+            append_echo_term(out, out_sz, inputs[4], "0", "",  0, focus_var == 4);
+        } else {
+            append_str(out, out_sz, "f=");
+            append_echo_term(out, out_sz, inputs[0], "0", "x^2", 1, focus_var == 0);
+            append_echo_term(out, out_sz, inputs[1], "0", "x",   0, focus_var == 1);
+            append_echo_term(out, out_sz, inputs[2], "0", "",    0, focus_var == 2);
+            append_str(out, out_sz, " g=");
+            append_echo_term(out, out_sz, inputs[3], "0", "x",   1, focus_var == 3);
+            append_echo_term(out, out_sz, inputs[4], "0", "",    0, focus_var == 4);
+        }
         append_str(out, out_sz, " ");
         hl_on(out, out_sz, focus_var == 5);
         append_str(out, out_sz, "c=");
@@ -1285,6 +1640,39 @@ void mth_build_echo(int tool_id, const char inputs[MTH_MAX_VARS][18],
     mth_build_echo_hl(tool_id, inputs, mode_sel, quad_sel, -1, out, out_sz);
 }
 
+/* Safe real power x^p supporting negative bases with integer exponents */
+static int safe_pow(double x, double p, double *out)
+{
+    if (!isfinite(x) || !isfinite(p)) return 0;
+    if (fabs(p) < 1e-12) {
+        *out = 1.0;
+        return 1;
+    }
+    if (x > 0.0) {
+        double r = pow(x, p);
+        if (!isfinite(r)) return 0;
+        *out = clean_zero(r);
+        return 1;
+    }
+    if (fabs(x) < 1e-12) {
+        if (p > 0.0) {
+            *out = 0.0;
+            return 1;
+        }
+        return 0;
+    }
+    /* x < 0: allow integer exponents only */
+    double rp = floor(p + 0.5);
+    if (fabs(p - rp) < 1e-9 && fabs(rp) <= 1000.0) {
+        double r = pow(-x, rp);
+        if (!isfinite(r)) return 0;
+        int ip = (int)rp;
+        *out = clean_zero((ip & 1) ? -r : r);
+        return 1;
+    }
+    return 0;
+}
+
 /* 1. Secant slope from 2 points */
 int mth_solve_secant(double x1, double y1, double x2, double y2,
                      double *m_out, char *err_out, int err_sz)
@@ -1299,6 +1687,198 @@ int mth_solve_secant(double x1, double y1, double x2, double y2,
         return 0;
     }
     *m_out = clean_zero(m);
+    return 1;
+}
+
+static int eval_pow2(double a, double p, double b, double q, double c,
+                     double x, double *y_out, char *err_out, int err_sz)
+{
+    double t1 = 0.0, t2 = 0.0;
+    if (fabs(a) >= 1e-12) {
+        if (!safe_pow(x, p, &t1)) {
+            set_err(err_out, err_sz, "خطأ القيمة غير معرفة عند هذه النقطة");
+            return 0;
+        }
+        t1 *= a;
+    }
+    if (fabs(b) >= 1e-12) {
+        if (!safe_pow(x, q, &t2)) {
+            set_err(err_out, err_sz, "خطأ القيمة غير معرفة عند هذه النقطة");
+            return 0;
+        }
+        t2 *= b;
+    }
+    double y = t1 + t2 + c;
+    if (!isfinite(y)) {
+        set_err(err_out, err_sz, "خطأ رياضي تجاوز القيمة");
+        return 0;
+    }
+    *y_out = clean_zero(y);
+    return 1;
+}
+
+/* 1c. Secant slope for free-exponent function a*x^p + b*x^q + c on [x1, x2] */
+int mth_solve_secant_pow(double a, double p, double b, double q, double c,
+                         double x1, double x2,
+                         double *fx1_out, double *fx2_out, double *m_out,
+                         char *err_out, int err_sz)
+{
+    if (fabs(x2 - x1) < 1e-12) {
+        set_err(err_out, err_sz, "خطأ رياضي المقام يساوي صفرا");
+        return 0;
+    }
+    double y1 = 0.0, y2 = 0.0;
+    if (!eval_pow2(a, p, b, q, c, x1, &y1, err_out, err_sz)) return 0;
+    if (!eval_pow2(a, p, b, q, c, x2, &y2, err_out, err_sz)) return 0;
+    double m = (y2 - y1) / (x2 - x1);
+    if (!isfinite(m)) {
+        set_err(err_out, err_sz, "خطأ رياضي");
+        return 0;
+    }
+    *fx1_out = y1;
+    *fx2_out = y2;
+    *m_out = clean_zero(m);
+    return 1;
+}
+
+/* 1d. Secant slope for root function a*sqrt(b*x + c) + d on [x1, x2] */
+int mth_solve_secant_root(double a, double b, double c, double d,
+                          double x1, double x2,
+                          double *fx1_out, double *fx2_out, double *m_out,
+                          char *err_out, int err_sz)
+{
+    if (fabs(x2 - x1) < 1e-12) {
+        set_err(err_out, err_sz, "خطأ رياضي المقام يساوي صفرا");
+        return 0;
+    }
+    double u1 = b * x1 + c;
+    double u2 = b * x2 + c;
+    if (u1 < -1e-12 || u2 < -1e-12) {
+        set_err(err_out, err_sz, "خطأ ما تحت الجذر سالب");
+        return 0;
+    }
+    double y1 = a * sqrt(u1 > 0.0 ? u1 : 0.0) + d;
+    double y2 = a * sqrt(u2 > 0.0 ? u2 : 0.0) + d;
+    double m = (y2 - y1) / (x2 - x1);
+    if (!isfinite(y1) || !isfinite(y2) || !isfinite(m)) {
+        set_err(err_out, err_sz, "خطأ رياضي");
+        return 0;
+    }
+    *fx1_out = clean_zero(y1);
+    *fx2_out = clean_zero(y2);
+    *m_out = clean_zero(m);
+    return 1;
+}
+
+/* 1e. Secant slope for fraction function a / (b*x + c) on [x1, x2] */
+int mth_solve_secant_frac(double a, double b, double c,
+                          double x1, double x2,
+                          double *fx1_out, double *fx2_out, double *m_out,
+                          char *err_out, int err_sz)
+{
+    if (fabs(x2 - x1) < 1e-12) {
+        set_err(err_out, err_sz, "خطأ رياضي المقام يساوي صفرا");
+        return 0;
+    }
+    double d1 = b * x1 + c;
+    double d2 = b * x2 + c;
+    if (fabs(d1) < 1e-12 || fabs(d2) < 1e-12) {
+        set_err(err_out, err_sz, "خطأ المقام يساوي صفرا");
+        return 0;
+    }
+    double y1 = a / d1;
+    double y2 = a / d2;
+    double m = (y2 - y1) / (x2 - x1);
+    if (!isfinite(y1) || !isfinite(y2) || !isfinite(m)) {
+        set_err(err_out, err_sz, "خطأ رياضي");
+        return 0;
+    }
+    *fx1_out = clean_zero(y1);
+    *fx2_out = clean_zero(y2);
+    *m_out = clean_zero(m);
+    return 1;
+}
+
+/* 2b. Free-exponent polynomial/power: c1*x^p1 + c2*x^p2 + c3*x^p3 + k */
+static int eval_pow3(double c1, double p1, double c2, double p2,
+                     double c3, double p3, double k,
+                     double x, double *y_out, char *err_out, int err_sz)
+{
+    double y = k;
+    double cs[3] = { c1, c2, c3 };
+    double ps[3] = { p1, p2, p3 };
+    for (int i = 0; i < 3; i++) {
+        if (fabs(cs[i]) >= 1e-12) {
+            double t = 0.0;
+            if (!safe_pow(x, ps[i], &t)) {
+                set_err(err_out, err_sz, "خطأ القيمة غير معرفة عند هذه النقطة");
+                return 0;
+            }
+            y += cs[i] * t;
+        }
+    }
+    if (!isfinite(y)) {
+        set_err(err_out, err_sz, "خطأ رياضي تجاوز القيمة");
+        return 0;
+    }
+    *y_out = clean_zero(y);
+    return 1;
+}
+
+int mth_solve_pow_poly(double c1, double p1, double c2, double p2,
+                       double c3, double p3, double k,
+                       int eval_x1, double x1, int has_x2, double x2,
+                       PolyRes *res, int *yint_def_out,
+                       char *err_out, int err_sz)
+{
+    res->fx1 = 0.0;
+    res->fx2 = 0.0;
+    res->has_x2 = has_x2;
+    res->has_msec = 0;
+    res->m_sec = 0.0;
+
+    int has_even = (fabs(k) >= 1e-12);
+    int has_odd = 0;
+    int has_non_int = 0;
+    int yint_def = 1;
+    double yint = k;
+
+    double cs[3] = { c1, c2, c3 };
+    double ps[3] = { p1, p2, p3 };
+    for (int i = 0; i < 3; i++) {
+        if (fabs(cs[i]) < 1e-12) continue;
+        if (ps[i] < -1e-12) yint_def = 0;
+        else if (fabs(ps[i]) < 1e-12) yint += cs[i];
+
+        double rp = floor(ps[i] + 0.5);
+        if (fabs(ps[i] - rp) < 1e-9 && fabs(rp) <= 1000.0) {
+            int ip = (int)rp;
+            if ((ip & 1) == 0) has_even = 1;
+            else               has_odd  = 1;
+        } else {
+            has_non_int = 1;
+        }
+    }
+
+    if (has_non_int)            res->sym_type = 0;
+    else if (!has_even && !has_odd) res->sym_type = 3;
+    else if (has_even && !has_odd)  res->sym_type = 1;
+    else if (has_odd && !has_even)  res->sym_type = 2;
+    else                            res->sym_type = 0;
+
+    res->y_int = yint_def ? clean_zero(yint) : 0.0;
+    if (yint_def_out) *yint_def_out = yint_def;
+
+    if (eval_x1) {
+        if (!eval_pow3(c1, p1, c2, p2, c3, p3, k, x1, &res->fx1, err_out, err_sz)) return 0;
+        if (has_x2) {
+            if (!eval_pow3(c1, p1, c2, p2, c3, p3, k, x2, &res->fx2, err_out, err_sz)) return 0;
+            if (fabs(x2 - x1) >= 1e-12) {
+                res->m_sec = clean_zero((res->fx2 - res->fx1) / (x2 - x1));
+                res->has_msec = 1;
+            }
+        }
+    }
     return 1;
 }
 
@@ -1863,6 +2443,54 @@ int mth_solve_parabola_direct_h(double A, double M, double B,
     return mth_solve_parabola_std_h(-B, -A, M, res, err_out, err_sz);
 }
 
+/* 13b. Reverse parabola: Vertex (h, k) & Directrix (y = d or x = d) */
+int mth_solve_parabola_vdir(double h, double k, double d, int is_horiz,
+                            ParabolaRes *res, char *eq_out, int eq_sz,
+                            char *err_out, int err_sz)
+{
+    double c = is_horiz ? (h - d) : (k - d);
+    if (fabs(c) < 1e-12) {
+        set_err(err_out, err_sz, "خطأ الرأس يقع على الدليل");
+        return 0;
+    }
+    c = clean_zero(c);
+    double M = clean_zero(4.0 * c);
+    res->h = clean_zero(h);
+    res->k = clean_zero(k);
+    res->c = c;
+    res->latus = clean_zero(fabs(M));
+    res->directrix = clean_zero(d);
+    res->dir_pos = (c > 0.0) ? 1 : 0;
+    res->is_horiz = is_horiz ? 1 : 0;
+
+    if (!is_horiz) {
+        res->fx = res->h;
+        res->fy = clean_zero(res->k + c);
+        res->axis = res->h;
+        if (eq_out && eq_sz > 0) {
+            eq_out[0] = '\0';
+            append_shifted(eq_out, eq_sz, "x", res->h, 1);
+            append_str(eq_out, eq_sz, " = ");
+            format_double(M, g_num2, sizeof(g_num2));
+            append_str(eq_out, eq_sz, g_num2);
+            append_shifted(eq_out, eq_sz, "y", res->k, 0);
+        }
+    } else {
+        res->fx = clean_zero(res->h + c);
+        res->fy = res->k;
+        res->axis = res->k;
+        if (eq_out && eq_sz > 0) {
+            eq_out[0] = '\0';
+            append_shifted(eq_out, eq_sz, "y", res->k, 1);
+            append_str(eq_out, eq_sz, " = ");
+            format_double(M, g_num2, sizeof(g_num2));
+            append_str(eq_out, eq_sz, g_num2);
+            append_shifted(eq_out, eq_sz, "x", res->h, 0);
+        }
+    }
+    return 1;
+}
+
 /* 13. Reverse parabola: Vertex (h, k) & Focus (fx, fy) */
 int mth_solve_parabola_rev(double h, double k, double fx, double fy,
                            ParabolaRes *res, char *eq_out, int eq_sz,
@@ -2197,6 +2825,137 @@ int mth_solve_inv_root(double a, double b, double c,
     return 1;
 }
 
+/* 16d. Power inverse: f(x) = a*x^n + c */
+int mth_solve_inv_pow(double a, double n, double c,
+                      InvPowRes *res, char *err_out, int err_sz)
+{
+    if (fabs(a) < 1e-12) {
+        set_err(err_out, err_sz, "خطأ معامل المتغير لا يساوي صفرا");
+        return 0;
+    }
+    if (fabs(n) < 1e-12) {
+        set_err(err_out, err_sz, "خطأ الأس لا يساوي صفرا");
+        return 0;
+    }
+
+    double ac = clean_zero(a);
+    double nc = clean_zero(n);
+    double cc = clean_zero(c);
+
+    double rn = floor(nc + 0.5);
+    int is_int = (fabs(nc - rn) < 1e-9 && fabs(rn) <= 1000.0);
+    int in_val = is_int ? (int)rn : 0;
+    int is_even = (is_int && ((in_val & 1) == 0));
+    int is_odd  = (is_int && ((in_val & 1) != 0));
+    res->is_even_pow = is_even;
+
+    /* Build inner u = (x - c) / a */
+    g_eq_buf[0] = '\0';
+    if (fabs(cc) < 1e-12) {
+        append_str(g_eq_buf, sizeof(g_eq_buf), "x");
+    } else {
+        append_str(g_eq_buf, sizeof(g_eq_buf), "x");
+        if (cc > 0.0) {
+            append_str(g_eq_buf, sizeof(g_eq_buf), " - ");
+            format_double(cc, g_num1, sizeof(g_num1));
+        } else {
+            append_str(g_eq_buf, sizeof(g_eq_buf), " + ");
+            format_double(-cc, g_num1, sizeof(g_num1));
+        }
+        append_str(g_eq_buf, sizeof(g_eq_buf), g_num1);
+    }
+    if (fabs(ac - 1.0) >= 1e-12) {
+        if (fabs(cc) >= 1e-12) {
+            set_str(g_ineq_buf, sizeof(g_ineq_buf), "(");
+            append_str(g_ineq_buf, sizeof(g_ineq_buf), g_eq_buf);
+            append_str(g_ineq_buf, sizeof(g_ineq_buf), ")/");
+        } else {
+            set_str(g_ineq_buf, sizeof(g_ineq_buf), g_eq_buf);
+            append_str(g_ineq_buf, sizeof(g_ineq_buf), "/");
+        }
+        if (ac < 0.0) {
+            append_str(g_ineq_buf, sizeof(g_ineq_buf), "(");
+            format_double(ac, g_num1, sizeof(g_num1));
+            append_str(g_ineq_buf, sizeof(g_ineq_buf), g_num1);
+            append_str(g_ineq_buf, sizeof(g_ineq_buf), ")");
+        } else {
+            format_double(ac, g_num1, sizeof(g_num1));
+            append_str(g_ineq_buf, sizeof(g_ineq_buf), g_num1);
+        }
+        set_str(g_eq_buf, sizeof(g_eq_buf), g_ineq_buf);
+    }
+
+    set_str(res->inv_eq, sizeof(res->inv_eq), "f^-1(x) = ");
+    if (is_int && in_val == 1) {
+        append_str(res->inv_eq, sizeof(res->inv_eq), g_eq_buf);
+    } else if (is_int && in_val == 2) {
+        append_str(res->inv_eq, sizeof(res->inv_eq), "sqrt(");
+        append_str(res->inv_eq, sizeof(res->inv_eq), g_eq_buf);
+        append_str(res->inv_eq, sizeof(res->inv_eq), ")");
+    } else if (is_int && in_val == 3) {
+        append_str(res->inv_eq, sizeof(res->inv_eq), "cbrt(");
+        append_str(res->inv_eq, sizeof(res->inv_eq), g_eq_buf);
+        append_str(res->inv_eq, sizeof(res->inv_eq), ")");
+    } else {
+        append_str(res->inv_eq, sizeof(res->inv_eq), "(");
+        append_str(res->inv_eq, sizeof(res->inv_eq), g_eq_buf);
+        append_str(res->inv_eq, sizeof(res->inv_eq), ")^(1/");
+        format_double(nc, g_num1, sizeof(g_num1));
+        append_str(res->inv_eq, sizeof(res->inv_eq), g_num1);
+        append_str(res->inv_eq, sizeof(res->inv_eq), ")");
+    }
+
+    /* Real zeros: a*x^n + c = 0 => x^n = -c/a */
+    double rhs = clean_zero(-cc / ac);
+    if (fabs(rhs) < 1e-12) {
+        if (nc > 0.0) set_str(res->zero_str, sizeof(res->zero_str), "x = 0");
+        else          set_str(res->zero_str, sizeof(res->zero_str), "None");
+    } else if (rhs > 0.0) {
+        double z = pow(rhs, 1.0 / nc);
+        if (!isfinite(z)) {
+            set_str(res->zero_str, sizeof(res->zero_str), "ERR");
+        } else {
+            z = clean_zero(z);
+            if (!try_exact_rational(z, 100, g_exact_buf, sizeof(g_exact_buf))) {
+                format_double(z, g_exact_buf, sizeof(g_exact_buf));
+            }
+            set_str(res->zero_str, sizeof(res->zero_str), is_even ? "x = +/- " : "x = ");
+            append_str(res->zero_str, sizeof(res->zero_str), g_exact_buf);
+        }
+    } else {
+        if (is_odd) {
+            double z = -pow(-rhs, 1.0 / nc);
+            if (!isfinite(z)) {
+                set_str(res->zero_str, sizeof(res->zero_str), "ERR");
+            } else {
+                z = clean_zero(z);
+                if (!try_exact_rational(z, 100, g_exact_buf, sizeof(g_exact_buf))) {
+                    format_double(z, g_exact_buf, sizeof(g_exact_buf));
+                }
+                set_str(res->zero_str, sizeof(res->zero_str), "x = ");
+                append_str(res->zero_str, sizeof(res->zero_str), g_exact_buf);
+            }
+        } else {
+            set_str(res->zero_str, sizeof(res->zero_str), "None");
+        }
+    }
+
+    if (is_even && nc > 0.0) {
+        set_str(res->dom_str, sizeof(res->dom_str), "(-inf, inf)");
+        set_str(res->cond_str, sizeof(res->cond_str), "Restrict x >= 0");
+    } else if (is_odd && nc > 0.0) {
+        set_str(res->dom_str, sizeof(res->dom_str), "(-inf, inf)");
+        set_str(res->cond_str, sizeof(res->cond_str), "One-to-one");
+    } else if (nc < 0.0) {
+        set_str(res->dom_str, sizeof(res->dom_str), is_int ? "R - {0}" : "(0, inf)");
+        set_str(res->cond_str, sizeof(res->cond_str), is_even ? "Restrict x > 0" : "x != 0");
+    } else {
+        set_str(res->dom_str, sizeof(res->dom_str), "[0, inf)");
+        set_str(res->cond_str, sizeof(res->cond_str), "x >= 0");
+    }
+    return 1;
+}
+
 /* 17. Function evaluation, product (f*g)(x)/(f*g)(c), and compositions */
 int mth_solve_comp(double a, double b, double c, double m, double n, double x0,
                    CompRes *res, char *err_out, int err_sz)
@@ -2227,6 +2986,72 @@ int mth_solve_comp(double a, double b, double c, double m, double n, double x0,
     res->gf_coef[1] = clean_zero(m * b);
     res->gf_coef[0] = clean_zero(m * c + n);
     fmt_poly_str(res->gf_coef, 2, res->gf_str, sizeof(res->gf_str));
+    return 1;
+}
+
+/* 17b. Mode 2 (f: Lin = mx+n, g: Quad = ax^2+bx+c) */
+int mth_solve_comp_lq(double m, double n, double a, double b, double c, double x0,
+                      CompRes *res, char *err_out, int err_sz)
+{
+    double fx0 = m * x0 + n;
+    double gx0 = (a * x0 + b) * x0 + c;
+    double fgx0 = m * gx0 + n;
+    double gfx0 = (a * fx0 + b) * fx0 + c;
+    double prod_x0 = fx0 * gx0;
+    if (!isfinite(fx0) || !isfinite(gx0) || !isfinite(fgx0) || !isfinite(gfx0) || !isfinite(prod_x0)) {
+        set_err(err_out, err_sz, "خطأ رياضي تجاوز القيمة");
+        return 0;
+    }
+
+    res->fx0 = clean_zero(fx0);
+    res->gx0 = clean_zero(gx0);
+    res->fgx0 = clean_zero(fgx0);
+    res->gfx0 = clean_zero(gfx0);
+    res->prod_x0 = clean_zero(prod_x0);
+
+    res->fg_coef[3] = clean_zero(a * m);
+    res->fg_coef[2] = clean_zero(a * n + b * m);
+    res->fg_coef[1] = clean_zero(b * n + c * m);
+    res->fg_coef[0] = clean_zero(c * n);
+    fmt_poly_str(res->fg_coef, 3, res->fg_str, sizeof(res->fg_str));
+
+    res->gf_coef[2] = clean_zero(m * a);
+    res->gf_coef[1] = clean_zero(m * b);
+    res->gf_coef[0] = clean_zero(m * c + n);
+    fmt_poly_str(res->gf_coef, 2, res->gf_str, sizeof(res->gf_str));
+    return 1;
+}
+
+/* 17c. Mode 3 (f: Pow = a*x^p + c, g: Lin = mx+n) */
+int mth_solve_comp_pl(double a, double p, double c, double m, double n, double x0,
+                      CompRes *res, char *err_out, int err_sz)
+{
+    double t1 = 0.0, t2 = 0.0;
+    if (fabs(a) >= 1e-12 && !safe_pow(x0, p, &t1)) {
+        set_err(err_out, err_sz, "خطأ القيمة غير معرفة عند هذه النقطة");
+        return 0;
+    }
+    double fx0 = a * t1 + c;
+    double gx0 = m * x0 + n;
+    if (fabs(a) >= 1e-12 && !safe_pow(gx0, p, &t2)) {
+        set_err(err_out, err_sz, "خطأ القيمة غير معرفة عند تركيب الدالة");
+        return 0;
+    }
+    double fgx0 = a * t2 + c;
+    double gfx0 = m * fx0 + n;
+    double prod_x0 = fx0 * gx0;
+    if (!isfinite(fx0) || !isfinite(gx0) || !isfinite(fgx0) || !isfinite(gfx0) || !isfinite(prod_x0)) {
+        set_err(err_out, err_sz, "خطأ رياضي تجاوز القيمة");
+        return 0;
+    }
+
+    res->fx0 = clean_zero(fx0);
+    res->gx0 = clean_zero(gx0);
+    res->fgx0 = clean_zero(fgx0);
+    res->gfx0 = clean_zero(gfx0);
+    res->prod_x0 = clean_zero(prod_x0);
+    res->fg_str[0] = '\0';
+    res->gf_str[0] = '\0';
     return 1;
 }
 
@@ -2333,61 +3158,147 @@ static void fill_parabola_out(const ParabolaRes *p, int is_ar, MathSolveOut *out
     set_str(out->lines_right[4], 56, is_ar ? "الوتر البؤري" : "Latus");
 }
 
-void mth_solve_ui_lang(int tool_id, const char inputs[MTH_MAX_VARS][18],
-                       int mode_sel, int quad_sel, int exact_mode, int is_ar,
-                       MathSolveOut *out)
+static void fill_secant_3rows(double fx1, double fx2, double m, int is_ar, MathSolveOut *out)
 {
-    clear_out(out);
+    out->ok = 1;
+    out->two_col = 2;
+    out->line_count = 3;
+    fmt_kv(out->lines_left[0], 56, "f(x1) = ", fx1, "");
+    set_str(out->lines_right[0], 56, is_ar ? "القيمة الأولى" : "f(x1)");
+    fmt_kv(out->lines_left[1], 56, "f(x2) = ", fx2, "");
+    set_str(out->lines_right[1], 56, is_ar ? "القيمة الثانية" : "f(x2)");
+    fmt_kv(out->lines_left[2], 56, "m = ", m, "");
+    set_str(out->lines_right[2], 56, is_ar ? "متوسط معدل التغير" : "Avg Rate");
+}
 
-    if (tool_id == TOOL_SECANT) {
-        if (mode_sel == 1) {
-            for (int i = 0; i < 4; i++) {
-                if (!parse_opt(inputs[i], 0.0, &g_vals_buf[i])) {
-                    set_str(out->err_ar, sizeof(out->err_ar), "صيغة رقم غير صالحة");
-                    return;
-                }
-            }
-            if (!parse_req(inputs[4], &g_vals_buf[4]) ||
-                !parse_req(inputs[5], &g_vals_buf[5])) {
-                set_str(out->err_ar, sizeof(out->err_ar), "أدخل بداية ونهاية الفترة");
+static void solve_ui_secant(const char inputs[MTH_MAX_VARS][18],
+                            int mode_sel, int is_ar, MathSolveOut *out)
+{
+    double fx1 = 0.0, fx2 = 0.0, m = 0.0;
+    if (mode_sel == 1) {
+        for (int i = 0; i < 4; i++) {
+            if (!parse_opt(inputs[i], 0.0, &g_vals_buf[i])) {
+                set_str(out->err_ar, sizeof(out->err_ar), "صيغة رقم غير صالحة");
                 return;
             }
-            if (!mth_solve_poly(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2], g_vals_buf[3],
-                                g_vals_buf[4], 1, g_vals_buf[5],
-                                &g_poly_res, out->err_ar, sizeof(out->err_ar))) return;
-            if (!g_poly_res.has_msec) {
-                set_str(out->err_ar, sizeof(out->err_ar), "خطأ رياضي المقام يساوي صفرا");
-                return;
-            }
-            out->ok = 1;
-            out->two_col = 2;
-            out->line_count = 3;
-            fmt_kv(out->lines_left[0], 56, "f(x1) = ", g_poly_res.fx1, "");
-            set_str(out->lines_right[0], 56, is_ar ? "القيمة الأولى" : "f(x1)");
-            fmt_kv(out->lines_left[1], 56, "f(x2) = ", g_poly_res.fx2, "");
-            set_str(out->lines_right[1], 56, is_ar ? "القيمة الثانية" : "f(x2)");
-            fmt_kv(out->lines_left[2], 56, "m = ", g_poly_res.m_sec, "");
-            set_str(out->lines_right[2], 56, is_ar ? "متوسط معدل التغير" : "Avg Rate");
+        }
+        if (!parse_req(inputs[4], &g_vals_buf[4]) ||
+            !parse_req(inputs[5], &g_vals_buf[5])) {
+            set_str(out->err_ar, sizeof(out->err_ar), "أدخل بداية ونهاية الفترة");
             return;
         }
-        for (int i = 0; i < 4; i++) {
-            if (!parse_req(inputs[i], &g_vals_buf[i])) {
-                set_str(out->err_ar, sizeof(out->err_ar), "أدخل إحداثيات النقطتين كاملة");
-                return;
-            }
+        if (!mth_solve_poly(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2], g_vals_buf[3],
+                            g_vals_buf[4], 1, g_vals_buf[5],
+                            &g_poly_res, out->err_ar, sizeof(out->err_ar))) return;
+        if (!g_poly_res.has_msec) {
+            set_str(out->err_ar, sizeof(out->err_ar), "خطأ رياضي المقام يساوي صفرا");
+            return;
         }
-        double m = 0.0;
-        if (!mth_solve_secant(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2], g_vals_buf[3],
-                              &m, out->err_ar, sizeof(out->err_ar))) return;
-        out->ok = 1;
-        out->two_col = 2;
-        out->line_count = 1;
-        fmt_kv(out->lines_left[0], 56, "m = ", m, "");
-        set_str(out->lines_right[0], 56, is_ar ? "متوسط معدل التغير" : "Avg Rate");
+        fill_secant_3rows(g_poly_res.fx1, g_poly_res.fx2, g_poly_res.m_sec, is_ar, out);
         return;
     }
+    if (mode_sel == 2) {
+        if (!parse_opt(inputs[0], 0.0, &g_vals_buf[0]) ||
+            !parse_opt(inputs[1], 4.0, &g_vals_buf[1]) ||
+            !parse_opt(inputs[2], 0.0, &g_vals_buf[2]) ||
+            !parse_opt(inputs[3], 2.0, &g_vals_buf[3]) ||
+            !parse_opt(inputs[4], 0.0, &g_vals_buf[4])) {
+            set_str(out->err_ar, sizeof(out->err_ar), "صيغة رقم غير صالحة");
+            return;
+        }
+        if (!parse_req(inputs[5], &g_vals_buf[5]) ||
+            !parse_req(inputs[6], &g_vals_buf[6])) {
+            set_str(out->err_ar, sizeof(out->err_ar), "أدخل بداية ونهاية الفترة");
+            return;
+        }
+        if (!mth_solve_secant_pow(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2],
+                                  g_vals_buf[3], g_vals_buf[4], g_vals_buf[5], g_vals_buf[6],
+                                  &fx1, &fx2, &m, out->err_ar, sizeof(out->err_ar))) return;
+        fill_secant_3rows(fx1, fx2, m, is_ar, out);
+        return;
+    }
+    if (mode_sel == 3) {
+        if (!parse_opt(inputs[0], 1.0, &g_vals_buf[0]) ||
+            !parse_opt(inputs[1], 1.0, &g_vals_buf[1]) ||
+            !parse_opt(inputs[2], 0.0, &g_vals_buf[2]) ||
+            !parse_opt(inputs[3], 0.0, &g_vals_buf[3])) {
+            set_str(out->err_ar, sizeof(out->err_ar), "صيغة رقم غير صالحة");
+            return;
+        }
+        if (!parse_req(inputs[4], &g_vals_buf[4]) ||
+            !parse_req(inputs[5], &g_vals_buf[5])) {
+            set_str(out->err_ar, sizeof(out->err_ar), "أدخل بداية ونهاية الفترة");
+            return;
+        }
+        if (!mth_solve_secant_root(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2], g_vals_buf[3],
+                                   g_vals_buf[4], g_vals_buf[5],
+                                   &fx1, &fx2, &m, out->err_ar, sizeof(out->err_ar))) return;
+        fill_secant_3rows(fx1, fx2, m, is_ar, out);
+        return;
+    }
+    if (mode_sel == 4) {
+        if (!parse_opt(inputs[0], 1.0, &g_vals_buf[0]) ||
+            !parse_opt(inputs[1], 1.0, &g_vals_buf[1]) ||
+            !parse_opt(inputs[2], 0.0, &g_vals_buf[2])) {
+            set_str(out->err_ar, sizeof(out->err_ar), "صيغة رقم غير صالحة");
+            return;
+        }
+        if (!parse_req(inputs[3], &g_vals_buf[3]) ||
+            !parse_req(inputs[4], &g_vals_buf[4])) {
+            set_str(out->err_ar, sizeof(out->err_ar), "أدخل بداية ونهاية الفترة");
+            return;
+        }
+        if (!mth_solve_secant_frac(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2],
+                                   g_vals_buf[3], g_vals_buf[4],
+                                   &fx1, &fx2, &m, out->err_ar, sizeof(out->err_ar))) return;
+        fill_secant_3rows(fx1, fx2, m, is_ar, out);
+        return;
+    }
+    for (int i = 0; i < 4; i++) {
+        if (!parse_req(inputs[i], &g_vals_buf[i])) {
+            set_str(out->err_ar, sizeof(out->err_ar), "أدخل إحداثيات النقطتين كاملة");
+            return;
+        }
+    }
+    if (!mth_solve_secant(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2], g_vals_buf[3],
+                          &m, out->err_ar, sizeof(out->err_ar))) return;
+    out->ok = 1;
+    out->two_col = 2;
+    out->line_count = 1;
+    fmt_kv(out->lines_left[0], 56, "m = ", m, "");
+    set_str(out->lines_right[0], 56, is_ar ? "متوسط معدل التغير" : "Avg Rate");
+}
 
-    if (tool_id == TOOL_POLY) {
+static void solve_ui_poly(const char inputs[MTH_MAX_VARS][18],
+                          int mode_sel, int is_ar, MathSolveOut *out)
+{
+    g_yint_def = 1;
+    if (mode_sel == 1) {
+        if (!parse_opt(inputs[0], 0.0, &g_vals_buf[0]) ||
+            !parse_opt(inputs[1], 4.0, &g_vals_buf[1]) ||
+            !parse_opt(inputs[2], 0.0, &g_vals_buf[2]) ||
+            !parse_opt(inputs[3], 2.0, &g_vals_buf[3]) ||
+            !parse_opt(inputs[4], 0.0, &g_vals_buf[4]) ||
+            !parse_opt(inputs[5], 1.0, &g_vals_buf[5]) ||
+            !parse_opt(inputs[6], 0.0, &g_vals_buf[6])) {
+            set_str(out->err_ar, sizeof(out->err_ar), "صيغة رقم غير صالحة");
+            return;
+        }
+        if (!parse_req(inputs[7], &g_vals_buf[7])) {
+            set_str(out->err_ar, sizeof(out->err_ar), "أدخل القيمة الأولى على الأقل");
+            return;
+        }
+        int has_x2 = (inputs[8][0] != '\0');
+        g_vals_buf[8] = 0.0;
+        if (has_x2 && !parse_double(inputs[8], &g_vals_buf[8])) {
+            set_str(out->err_ar, sizeof(out->err_ar), "القيمة الثانية غير صالحة");
+            return;
+        }
+        if (!mth_solve_pow_poly(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2], g_vals_buf[3],
+                                g_vals_buf[4], g_vals_buf[5], g_vals_buf[6],
+                                1, g_vals_buf[7], has_x2, g_vals_buf[8],
+                                &g_poly_res, &g_yint_def, out->err_ar, sizeof(out->err_ar))) return;
+    } else {
         for (int i = 0; i < 4; i++) {
             if (!parse_opt(inputs[i], 0.0, &g_vals_buf[i])) {
                 set_str(out->err_ar, sizeof(out->err_ar), "صيغة رقم غير صالحة");
@@ -2407,44 +3318,64 @@ void mth_solve_ui_lang(int tool_id, const char inputs[MTH_MAX_VARS][18],
         if (!mth_solve_poly(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2], g_vals_buf[3],
                             g_vals_buf[4], has_x2, g_vals_buf[5],
                             &g_poly_res, out->err_ar, sizeof(out->err_ar))) return;
-        out->ok = 1;
-        out->two_col = 2;
-        int ln = 0;
-        if (g_poly_res.has_x2) {
-            format_double(g_poly_res.fx1, g_num1, sizeof(g_num1));
-            format_double(g_poly_res.fx2, g_num2, sizeof(g_num2));
-            set_str(out->lines_left[ln], 56, "f(x1)=");
-            append_str(out->lines_left[ln], 56, g_num1);
-            append_str(out->lines_left[ln], 56, " , f(x2)=");
-            append_str(out->lines_left[ln], 56, g_num2);
-            set_str(out->lines_right[ln], 56, is_ar ? "التعويض" : "Eval");
-            ln++;
-            if (g_poly_res.has_msec) {
-                fmt_kv(out->lines_left[ln], 56, "m_sec = ", g_poly_res.m_sec, "");
-            } else {
-                set_str(out->lines_left[ln], 56, "UNDEF");
-            }
-            set_str(out->lines_right[ln], 56, is_ar ? "معدل التغير" : "Rate");
-            ln++;
-        } else {
-            fmt_kv(out->lines_left[ln], 56, "f(x1) = ", g_poly_res.fx1, "");
-            set_str(out->lines_right[ln], 56, is_ar ? "التعويض" : "Eval");
-            ln++;
-        }
-        fmt_kv(out->lines_left[ln], 56, "f(0) = ", g_poly_res.y_int, "");
-        set_str(out->lines_right[ln], 56, is_ar ? "المقطع الصادي" : "y-int");
+    }
+    out->ok = 1;
+    out->two_col = 2;
+    int ln = 0;
+    if (g_poly_res.has_x2) {
+        format_double(g_poly_res.fx1, g_num1, sizeof(g_num1));
+        format_double(g_poly_res.fx2, g_num2, sizeof(g_num2));
+        set_str(out->lines_left[ln], 56, "f(x1)=");
+        append_str(out->lines_left[ln], 56, g_num1);
+        append_str(out->lines_left[ln], 56, " , f(x2)=");
+        append_str(out->lines_left[ln], 56, g_num2);
+        set_str(out->lines_right[ln], 56, is_ar ? "التعويض" : "Eval");
         ln++;
-        if (g_poly_res.sym_type == 1) {
-            set_str(out->lines_left[ln], 56, is_ar ? "" : "Even (y-axis)");
-            set_str(out->lines_right[ln], 56, is_ar ? "دالة زوجية" : "Symmetry");
-        } else if (g_poly_res.sym_type == 2) {
-            set_str(out->lines_left[ln], 56, is_ar ? "" : "Odd (origin)");
-            set_str(out->lines_right[ln], 56, is_ar ? "دالة فردية" : "Symmetry");
+        if (g_poly_res.has_msec) {
+            fmt_kv(out->lines_left[ln], 56, "m_sec = ", g_poly_res.m_sec, "");
         } else {
-            set_str(out->lines_left[ln], 56, is_ar ? "" : "Neither");
-            set_str(out->lines_right[ln], 56, is_ar ? "ليست زوجية ولا فردية" : "Symmetry");
+            set_str(out->lines_left[ln], 56, "UNDEF");
         }
-        out->line_count = ln + 1;
+        set_str(out->lines_right[ln], 56, is_ar ? "معدل التغير" : "Rate");
+        ln++;
+    } else {
+        fmt_kv(out->lines_left[ln], 56, "f(x1) = ", g_poly_res.fx1, "");
+        set_str(out->lines_right[ln], 56, is_ar ? "التعويض" : "Eval");
+        ln++;
+    }
+    if (g_yint_def) fmt_kv(out->lines_left[ln], 56, "f(0) = ", g_poly_res.y_int, "");
+    else            set_str(out->lines_left[ln], 56, "f(0) = UNDEF");
+    set_str(out->lines_right[ln], 56, is_ar ? "المقطع الصادي" : "y-int");
+    ln++;
+    if (g_poly_res.sym_type == 1) {
+        set_str(out->lines_left[ln], 56, is_ar ? "" : "Even (y-axis)");
+        set_str(out->lines_right[ln], 56, is_ar ? "دالة زوجية" : "Symmetry");
+    } else if (g_poly_res.sym_type == 2) {
+        set_str(out->lines_left[ln], 56, is_ar ? "" : "Odd (origin)");
+        set_str(out->lines_right[ln], 56, is_ar ? "دالة فردية" : "Symmetry");
+    } else if (g_poly_res.sym_type == 3) {
+        set_str(out->lines_left[ln], 56, is_ar ? "" : "Zero (Even & Odd)");
+        set_str(out->lines_right[ln], 56, is_ar ? "دالة صفرية زوجية وفردية معا" : "Symmetry");
+    } else {
+        set_str(out->lines_left[ln], 56, is_ar ? "" : "Neither");
+        set_str(out->lines_right[ln], 56, is_ar ? "ليست زوجية ولا فردية" : "Symmetry");
+    }
+    out->line_count = ln + 1;
+}
+
+void mth_solve_ui_lang(int tool_id, const char inputs[MTH_MAX_VARS][18],
+                       int mode_sel, int quad_sel, int exact_mode, int is_ar,
+                       MathSolveOut *out)
+{
+    clear_out(out);
+
+    if (tool_id == TOOL_SECANT) {
+        solve_ui_secant(inputs, mode_sel, is_ar, out);
+        return;
+    }
+
+    if (tool_id == TOOL_POLY) {
+        solve_ui_poly(inputs, mode_sel, is_ar, out);
         return;
     }
 
@@ -2772,6 +3703,37 @@ void mth_solve_ui_lang(int tool_id, const char inputs[MTH_MAX_VARS][18],
     }
 
     if (tool_id == TOOL_PARAB_REV) {
+        if (mode_sel == 1 || mode_sel == 2) {
+            for (int i = 0; i < 3; i++) {
+                if (!parse_req(inputs[i], &g_vals_buf[i])) {
+                    set_str(out->err_ar, sizeof(out->err_ar), "أدخل إحداثيات الرأس وقيمة الدليل");
+                    return;
+                }
+            }
+            if (!mth_solve_parabola_vdir(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2],
+                                         (mode_sel == 2),
+                                         &g_par_res, g_eq_buf, sizeof(g_eq_buf),
+                                         out->err_ar, sizeof(out->err_ar))) return;
+            out->ok = 1;
+            out->two_col = 2;
+            out->line_count = 4;
+            set_str(out->lines_left[0], 56, g_eq_buf);
+            set_str(out->lines_right[0], 56, is_ar ? "المعادلة" : "Equation");
+            if (!g_par_res.is_horiz) {
+                set_str(out->lines_left[1], 56, g_par_res.dir_pos ? "Opens UP" : "Opens DOWN");
+                set_str(out->lines_right[1], 56, is_ar ? (g_par_res.dir_pos ? "مفتوح للأعلى" : "مفتوح للأسفل") : "Dir");
+            } else {
+                set_str(out->lines_left[1], 56, g_par_res.dir_pos ? "Opens RIGHT" : "Opens LEFT");
+                set_str(out->lines_right[1], 56, is_ar ? (g_par_res.dir_pos ? "مفتوح لليمين" : "مفتوح لليسار") : "Dir");
+            }
+            fmt_pair_line(out->lines_left[2], 56, "F=", g_par_res.fx, g_par_res.fy);
+            set_str(out->lines_right[2], 56, is_ar ? "البؤرة" : "Focus");
+            fmt_kv(out->lines_left[3], 56, "c=", g_par_res.c, "  |  4c=");
+            format_double(clean_zero(4.0 * g_par_res.c), g_num1, sizeof(g_num1));
+            append_str(out->lines_left[3], 56, g_num1);
+            set_str(out->lines_right[3], 56, is_ar ? "البعد والوتر" : "c & 4c");
+            return;
+        }
         for (int i = 0; i < 4; i++) {
             if (!parse_req(inputs[i], &g_vals_buf[i])) {
                 set_str(out->err_ar, sizeof(out->err_ar), "أدخل إحداثيات الرأس والبؤرة كاملة");
@@ -2877,37 +3839,84 @@ void mth_solve_ui_lang(int tool_id, const char inputs[MTH_MAX_VARS][18],
     }
 
     if (tool_id == TOOL_EVENODD) {
-        for (int i = 0; i < 6; i++) {
-            if (!parse_opt(inputs[i], 0.0, &g_vals_buf[i])) {
+        g_yint_def = 1;
+        int sym_type = 0;
+        double y_int = 0.0;
+        if (mode_sel == 1) {
+            if (!parse_opt(inputs[0], 0.0, &g_vals_buf[0]) ||
+                !parse_opt(inputs[1], 4.0, &g_vals_buf[1]) ||
+                !parse_opt(inputs[2], 0.0, &g_vals_buf[2]) ||
+                !parse_opt(inputs[3], 2.0, &g_vals_buf[3]) ||
+                !parse_opt(inputs[4], 0.0, &g_vals_buf[4]) ||
+                !parse_opt(inputs[5], 1.0, &g_vals_buf[5]) ||
+                !parse_opt(inputs[6], 0.0, &g_vals_buf[6])) {
                 set_str(out->err_ar, sizeof(out->err_ar), "صيغة رقم غير صالحة");
                 return;
             }
+            if (!mth_solve_pow_poly(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2], g_vals_buf[3],
+                                    g_vals_buf[4], g_vals_buf[5], g_vals_buf[6],
+                                    0, 0.0, 0, 0.0,
+                                    &g_poly_res, &g_yint_def, out->err_ar, sizeof(out->err_ar))) return;
+            sym_type = g_poly_res.sym_type;
+            y_int = g_poly_res.y_int;
+        } else {
+            for (int i = 0; i < 6; i++) {
+                if (!parse_opt(inputs[i], 0.0, &g_vals_buf[i])) {
+                    set_str(out->err_ar, sizeof(out->err_ar), "صيغة رقم غير صالحة");
+                    return;
+                }
+            }
+            if (!mth_solve_evenodd(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2],
+                                   g_vals_buf[3], g_vals_buf[4], g_vals_buf[5],
+                                   &g_eo_res, out->err_ar, sizeof(out->err_ar))) return;
+            sym_type = g_eo_res.sym_type;
+            y_int = g_eo_res.y_int;
         }
-        if (!mth_solve_evenodd(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2],
-                               g_vals_buf[3], g_vals_buf[4], g_vals_buf[5],
-                               &g_eo_res, out->err_ar, sizeof(out->err_ar))) return;
         out->ok = 1;
         out->two_col = 2;
         out->line_count = 2;
-        if (g_eo_res.sym_type == 1) {
+        if (sym_type == 1) {
             set_str(out->lines_left[0], 56, is_ar ? "" : "Even (y-axis sym)");
             set_str(out->lines_right[0], 56, is_ar ? "دالة زوجية متماثلة حول محور الصادات" : "Symmetry");
-        } else if (g_eo_res.sym_type == 2) {
+        } else if (sym_type == 2) {
             set_str(out->lines_left[0], 56, is_ar ? "" : "Odd (origin sym)");
             set_str(out->lines_right[0], 56, is_ar ? "دالة فردية متماثلة حول نقطة الأصل" : "Symmetry");
-        } else if (g_eo_res.sym_type == 3) {
+        } else if (sym_type == 3) {
             set_str(out->lines_left[0], 56, is_ar ? "" : "Zero (Even & Odd)");
             set_str(out->lines_right[0], 56, is_ar ? "دالة صفرية زوجية وفردية معا" : "Symmetry");
         } else {
             set_str(out->lines_left[0], 56, is_ar ? "" : "Neither");
             set_str(out->lines_right[0], 56, is_ar ? "ليست زوجية ولا فردية" : "Symmetry");
         }
-        fmt_kv(out->lines_left[1], 56, "f(0) = ", g_eo_res.y_int, "");
+        if (g_yint_def) fmt_kv(out->lines_left[1], 56, "f(0) = ", y_int, "");
+        else            set_str(out->lines_left[1], 56, "f(0) = UNDEF");
         set_str(out->lines_right[1], 56, is_ar ? "المقطع الصادي" : "y-int");
         return;
     }
 
     if (tool_id == TOOL_INV_ZERO) {
+        if (mode_sel == 3) {
+            if (!parse_opt(inputs[0], 1.0, &g_vals_buf[0]) ||
+                !parse_opt(inputs[1], 3.0, &g_vals_buf[1]) ||
+                !parse_opt(inputs[2], 0.0, &g_vals_buf[2])) {
+                set_str(out->err_ar, sizeof(out->err_ar), "صيغة رقم غير صالحة");
+                return;
+            }
+            if (!mth_solve_inv_pow(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2],
+                                   &g_inv_pow_res, out->err_ar, sizeof(out->err_ar))) return;
+            out->ok = 1;
+            out->two_col = 2;
+            out->line_count = 4;
+            set_str(out->lines_left[0],  56, g_inv_pow_res.inv_eq);
+            set_str(out->lines_right[0], 56, is_ar ? "المعكوس" : "Inverse");
+            set_str(out->lines_left[1],  56, g_inv_pow_res.zero_str);
+            set_str(out->lines_right[1], 56, is_ar ? "الأصفار" : "Zero");
+            set_str(out->lines_left[2],  56, g_inv_pow_res.dom_str);
+            set_str(out->lines_right[2], 56, is_ar ? "المجال" : "Domain");
+            set_str(out->lines_left[3],  56, g_inv_pow_res.cond_str);
+            set_str(out->lines_right[3], 56, is_ar ? "الشرط" : "Note");
+            return;
+        }
         if (mode_sel == 1) {
             if (!parse_req(inputs[0], &g_vals_buf[0]) ||
                 !parse_opt(inputs[1], 0.0, &g_vals_buf[1]) ||
@@ -2977,18 +3986,41 @@ void mth_solve_ui_lang(int tool_id, const char inputs[MTH_MAX_VARS][18],
     }
 
     if (tool_id == TOOL_COMP) {
-        for (int i = 0; i < 6; i++) {
-            if (!parse_opt(inputs[i], 0.0, &g_vals_buf[i])) {
+        if (mode_sel == 2) {
+            if (!parse_opt(inputs[0], 1.0, &g_vals_buf[0]) ||
+                !parse_opt(inputs[1], 3.0, &g_vals_buf[1]) ||
+                !parse_opt(inputs[2], 0.0, &g_vals_buf[2]) ||
+                !parse_opt(inputs[3], 1.0, &g_vals_buf[3]) ||
+                !parse_opt(inputs[4], 0.0, &g_vals_buf[4]) ||
+                !parse_opt(inputs[5], 0.0, &g_vals_buf[5])) {
                 set_str(out->err_ar, sizeof(out->err_ar), "صيغة رقم غير صالحة");
                 return;
             }
+            if (!mth_solve_comp_pl(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2],
+                                   g_vals_buf[3], g_vals_buf[4], g_vals_buf[5],
+                                   &g_comp_res, out->err_ar, sizeof(out->err_ar))) return;
+            out->ok = 1;
+            out->two_col = 0;
+            out->line_count = 3;
+        } else {
+            for (int i = 0; i < 6; i++) {
+                if (!parse_opt(inputs[i], 0.0, &g_vals_buf[i])) {
+                    set_str(out->err_ar, sizeof(out->err_ar), "صيغة رقم غير صالحة");
+                    return;
+                }
+            }
+            int ok = (mode_sel == 1)
+                ? mth_solve_comp_lq(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2],
+                                    g_vals_buf[3], g_vals_buf[4], g_vals_buf[5],
+                                    &g_comp_res, out->err_ar, sizeof(out->err_ar))
+                : mth_solve_comp(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2],
+                                 g_vals_buf[3], g_vals_buf[4], g_vals_buf[5],
+                                 &g_comp_res, out->err_ar, sizeof(out->err_ar));
+            if (!ok) return;
+            out->ok = 1;
+            out->two_col = 0;
+            out->line_count = 4;
         }
-        if (!mth_solve_comp(g_vals_buf[0], g_vals_buf[1], g_vals_buf[2],
-                            g_vals_buf[3], g_vals_buf[4], g_vals_buf[5],
-                            &g_comp_res, out->err_ar, sizeof(out->err_ar))) return;
-        out->ok = 1;
-        out->two_col = 0;
-        out->line_count = 4;
 
         format_double(g_comp_res.fx0, g_num1, sizeof(g_num1));
         format_double(g_comp_res.gx0, g_num2, sizeof(g_num2));
@@ -3007,11 +4039,14 @@ void mth_solve_ui_lang(int tool_id, const char inputs[MTH_MAX_VARS][18],
         append_str(out->lines_left[1], 56, "  [gof](c)=");
         append_str(out->lines_left[1], 56, g_num2);
 
-        set_str(out->lines_left[2], 56, "(f*g)=");
-        append_str(out->lines_left[2], 56, g_comp_res.fg_str);
-
-        set_str(out->lines_left[3], 56, "g(f(x))=");
-        append_str(out->lines_left[3], 56, g_comp_res.gf_str);
+        if (mode_sel == 2) {
+            set_str(out->lines_left[2], 56, "f(x)=ax^p+c  |  g(x)=mx+n");
+        } else {
+            set_str(out->lines_left[2], 56, "(f*g)=");
+            append_str(out->lines_left[2], 56, g_comp_res.fg_str);
+            set_str(out->lines_left[3], 56, (mode_sel == 1) ? "f(g(x))=" : "g(f(x))=");
+            append_str(out->lines_left[3], 56, g_comp_res.gf_str);
+        }
         return;
     }
 }
